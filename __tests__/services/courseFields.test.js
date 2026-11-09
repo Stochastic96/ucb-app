@@ -4,6 +4,10 @@ import * as api from '../../services/api';
 import { fetchCourses, fetchCourseFiles, fetchCourseAnnouncements } from '../../services/courses';
 import { setCache } from '../../services/cache';
 
+// Non-empty so fetchSemesters serves it from cache without a request, but undatable
+// and not current, so pickCurrentSemester() returns null and no course is filtered.
+const NO_FILTER_SEMESTERS = [{ id: 'sem-test', title: '', start: null, end: null, isCurrent: false }];
+
 const COURSE_ID = '188ff2b774debf1686e0b6977d67d018';
 
 // One file-ref in the exact shape of the real /courses/{id}/file-refs response (names removed).
@@ -30,7 +34,7 @@ function clientReturning(list) {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
-  await setCache('semesters', []);
+  await setCache('semesters', NO_FILTER_SEMESTERS);
 });
 afterEach(() => jest.restoreAllMocks());
 

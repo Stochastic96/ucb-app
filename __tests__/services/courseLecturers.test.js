@@ -7,6 +7,10 @@ import { hydrateStoreFromCache } from '../../services/bootstrap';
 import { setCache, getStaleCacheData } from '../../services/cache';
 import useStore from '../../store/useStore';
 
+// Non-empty so fetchSemesters serves it from cache without a request, but undatable
+// and not current, so pickCurrentSemester() returns null and no course is filtered.
+const NO_FILTER_SEMESTERS = [{ id: 'sem-test', title: '', start: null, end: null, isCurrent: false }];
+
 const COURSE_ID = '188ff2b774debf1686e0b6977d67d018';
 const LECTURER_1 = '8fed10c09cf445f05568e83b5138d7d1';
 const LECTURER_2 = '7bbf921bfbc273e192984b32d775f281';
@@ -41,7 +45,7 @@ function recordingClient(answer) {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
-  await setCache('semesters', []);
+  await setCache('semesters', NO_FILTER_SEMESTERS);
   useStore.getState().setCourses([]);
 });
 afterEach(() => jest.restoreAllMocks());

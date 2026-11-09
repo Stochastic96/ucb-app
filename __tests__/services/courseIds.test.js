@@ -5,6 +5,10 @@ import { isStudipId, studipId, classifyError } from '../../services/api';
 import { fetchCourses, fetchCourseDetail, fetchCourseFiles, fetchCourseAnnouncements } from '../../services/courses';
 import { setCache } from '../../services/cache';
 
+// Non-empty so fetchSemesters serves it from cache without a request, but undatable
+// and not current, so pickCurrentSemester() returns null and no course is filtered.
+const NO_FILTER_SEMESTERS = [{ id: 'sem-test', title: '', start: null, end: null, isCurrent: false }];
+
 const REAL_COURSE_ID = '188ff2b774debf1686e0b6977d67d018'; // shape of a real Stud.IP id
 
 function recordingClient(answer = () => ({ meta: { page: { total: 0 } }, data: [] })) {
@@ -14,7 +18,7 @@ function recordingClient(answer = () => ({ meta: { page: { total: 0 } }, data: [
 
 beforeEach(async () => {
   await AsyncStorage.clear();
-  await setCache('semesters', []);
+  await setCache('semesters', NO_FILTER_SEMESTERS);
 });
 afterEach(() => jest.restoreAllMocks());
 

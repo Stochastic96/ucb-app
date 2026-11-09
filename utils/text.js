@@ -20,7 +20,9 @@ export function toPlainText(value) {
     .replace(/\r\n?/g, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
+    // Only strip things that look like tags: a bare "Gruppen < 30 und > 10" in a
+    // course description must not have its middle deleted.
+    .replace(/<\/?[a-zA-Z][^>]*>/g, '')
     .replace(/^[ \t]*#{1,6}[ \t]*(.*?)[ \t]*#*[ \t]*$/gm, '$1')
     .replace(/&#(\d+);/g, (_, digits) => fromCodePoint(Number(digits)))
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) => fromCodePoint(parseInt(hex, 16)))

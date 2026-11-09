@@ -6,6 +6,10 @@ import { fetchCourses, fetchCourseFiles, fetchSemesters } from '../../services/c
 import { setCache } from '../../services/cache';
 import useStore from '../../store/useStore';
 
+// Non-empty so fetchSemesters serves it from cache without a request, but undatable
+// and not current, so pickCurrentSemester() returns null and no course is filtered.
+const NO_FILTER_SEMESTERS = [{ id: 'sem-test', title: '', start: null, end: null, isCurrent: false }];
+
 // Same error shapes requestJson() in services/api.js produces.
 function httpError(status) {
   const err = new Error(`HTTP ${status}`);
@@ -24,7 +28,7 @@ const SAVED = [{ id: 'saved1', title: 'Saved course', startSemesterId: null, end
 
 beforeEach(async () => {
   await AsyncStorage.clear();
-  await setCache('semesters', []); // no semester filter in these tests
+  await setCache('semesters', NO_FILTER_SEMESTERS); // no semester filter in these tests
   useStore.getState().setCourses([]);
   useStore.getState().setOffline(false);
 });

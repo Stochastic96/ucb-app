@@ -97,20 +97,26 @@ function mapSemester(raw) {
 export async function fetchSemesters(forceRefresh = false) {
   if (!forceRefresh) {
     const cached = await getCache('semesters', CACHE_TTL.SEMESTERS);
-    if (Array.isArray(cached?.data)) return cached.data;
+    // An empty list is never a usable answer, so it must not short-circuit the fetch.
+    // Caching one for the 7-day TTL would leave every course unfiltered for a week.
+    if (Array.isArray(cached?.data) && cached.data.length > 0) return cached.data;
   }
 
   try {
     const client = await getApiClient();
     const { data: raw } = await getAllPages(client, '/semesters');
     const semesters = raw.filter((s) => typeof s?.id === 'string').map(mapSemester);
-    try { await setCache('semesters', semesters); } catch {}
+    if (semesters.length > 0) {
+      try { await setCache('semesters', semesters); } catch {}
+    } else {
+      logger.warn('Courses', '/semesters returned nothing — not caching the empty list');
+    }
     return semesters;
   } catch (err) {
     const { type, message } = classifyError(err);
     logger.warn('Courses', 'fetchSemesters failed, using saved list', { type, message });
     const stale = await getStaleCacheData('semesters');
-    return Array.isArray(stale?.data) ? stale.data : [];
+    return Array.isArray(stale?.data) && stale.data.length > 0 ? stale.data : [];
   }
 }
 
@@ -197,6 +203,11 @@ export function selectCurrentCourses(courses, semesters, now = Date.now()) {
   const titled = withSemesterTitles(list, known);
 
   if (!current || current.start === null) {
+    // No usable semester list: every course is returned rather than guessing which
+    // term a course belongs to. The backstop is bootstrap's event window
+    // (deriveActiveCourseIds, 30 days back / 180 ahead), which drops courses with no
+    // recent dates before the store is written. A screen calling fetchCourses()
+    // directly in this state does see the full enrolment history.
     return { current, courses: assignCourseColors(titled) };
   }
 
@@ -285,7 +296,11 @@ export async function fetchCourses(userId, forceRefresh = false) {
     const cached = await getCache('courses', CACHE_TTL.COURSES);
     if (cached) {
       // The cache holds ALL courses unfiltered, so the semester filter runs on read.
-      return { ...cached, data: await show(cached.data) };
+      // cacheOnly: a courses cache hit should render immediately — it must not block
+      // on one lecturer request per course. The fresh path below fills that cache
+      // (7-day TTL), and a failed lecturer read is not cached, so without this a
+      // rate-limited or offline fan-out would repeat on every single bootstrap.
+      return { ...cached, data: await show(cached.data, { cacheOnly: true }) };
     }
   }
 
@@ -345,7 +360,33 @@ function toDownloadUrl(value) {
   return null;
 }
 
-// file-refs expose `filesize` (not `size`) and carry the download link in `meta`.
+// Where the download link sits varies between Stud.IP versions and their docs: `meta`
+// carries it on current installs (spelled download-url, or download-link in the German
+// docs), and older shapes put it in links['content-url'] or an attribute. Try each, so
+// one install's spelling does not leave every row dead.
+//
+// If none of them yields a link we trust, the answer is null and the row renders
+// disabled. Deliberately NOT falling back to the GET /file-refs/{id}/content route:
+// that needs Basic Auth in whatever browser we hand it to, and a tested refusal
+// (javascript:, another host, plain http, schemeless) must stay a refusal.
+function fileDownloadUrl(f) {
+  const attrs = f.attributes ?? {};
+  if (attrs['is-downloadable'] === false) return null;
+
+  const candidates = [
+    f.meta?.['download-url'],
+    f.meta?.['download-link'],
+    f.links?.['content-url'],
+    attrs['download-url'],
+  ];
+  for (const candidate of candidates) {
+    const url = toDownloadUrl(candidate);
+    if (url) return url;
+  }
+  return null;
+}
+
+// file-refs expose `filesize`, not `size`.
 function mapFile(f) {
   const attrs = f.attributes ?? {};
   const size = Number(attrs.filesize);
@@ -354,8 +395,7 @@ function mapFile(f) {
     name: cleanText(attrs.name) || 'File',
     size: Number.isFinite(size) && size >= 0 ? size : 0,
     mimeType: cleanText(attrs['mime-type']),
-    downloadUrl:
-      attrs['is-downloadable'] === false ? null : toDownloadUrl(f.meta?.['download-url']),
+    downloadUrl: fileDownloadUrl(f),
   };
 }
 

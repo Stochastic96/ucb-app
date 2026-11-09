@@ -83,3 +83,54 @@ describe('non-JSON bodies', () => {
     expect(classifyError(err).type).toBe('AUTH_FAILED');
   });
 });
+
+describe('pagination completion signals', () => {
+  function pager(pages) {
+    const calls = [];
+    return {
+      calls,
+      async get(path) {
+        calls.push(path);
+        const offset = Number(/offset%5D=(\d+)/.exec(path)[1]);
+        return { data: pages(offset) };
+      },
+    };
+  }
+
+  const row = (i) => ({ type: 'file-refs', id: `f${i}` });
+
+  it('ends on a short page when the install reports no total and no next link', async () => {
+    const { getAllPages } = require('../../services/api');
+    const client = pager((offset) => ({ data: offset === 0 ? Array.from({ length: 12 }, (_, i) => row(i)) : [] }));
+
+    const { data } = await getAllPages(client, '/courses/c1/file-refs');
+    expect(data).toHaveLength(12);
+    // Without the short-page signal this would have taken a second request.
+    expect(client.calls).toHaveLength(1);
+  });
+
+  it('keeps walking a FULL page when nothing reports completion', async () => {
+    const { getAllPages } = require('../../services/api');
+    const all = Array.from({ length: 42 }, (_, i) => row(i));
+    const client = pager((offset) => ({ data: all.slice(offset, offset + 30) }));
+
+    const { data } = await getAllPages(client, '/courses/c1/file-refs');
+    // The original bug: a full first page with no total/next read as "the end" at 30.
+    expect(data).toHaveLength(42);
+  });
+
+  it('trusts meta.page.total over a short page', async () => {
+    const { getAllPages } = require('../../services/api');
+    // Page 1 comes back short (rows the student may not see were filtered out) while
+    // total still says there are more.
+    const client = pager((offset) => ({
+      meta: { page: { offset, limit: 30, total: 35 } },
+      data: offset === 0 ? Array.from({ length: 25 }, (_, i) => row(i))
+                         : Array.from({ length: 10 }, (_, i) => row(25 + i)),
+    }));
+
+    const { data } = await getAllPages(client, '/courses/c1/file-refs');
+    expect(data).toHaveLength(35);
+    expect(client.calls).toHaveLength(2);
+  });
+});

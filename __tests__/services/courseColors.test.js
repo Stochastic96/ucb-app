@@ -5,6 +5,10 @@ import { assignCourseColors, fetchCourses } from '../../services/courses';
 import { setCache } from '../../services/cache';
 import { COURSE_COLORS } from '../../constants/colors';
 
+// Non-empty so fetchSemesters serves it from cache without a request, but undatable
+// and not current, so pickCurrentSemester() returns null and no course is filtered.
+const NO_FILTER_SEMESTERS = [{ id: 'sem-test', title: '', start: null, end: null, isCurrent: false }];
+
 // The six current-semester course ids from the real memberships response.
 const REAL_IDS = [
   '09e83171bb7e06e4a1c2aa0167c955e2',
@@ -59,7 +63,7 @@ describe('fetchCourses', () => {
 
   beforeEach(async () => {
     await AsyncStorage.clear();
-    await setCache('semesters', []);
+    await setCache('semesters', NO_FILTER_SEMESTERS);
   });
   afterEach(() => jest.restoreAllMocks());
 

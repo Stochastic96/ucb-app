@@ -219,9 +219,19 @@ export async function getAllPages(client, path) {
     offset += doc.data.length;
 
     const total = Number(doc.meta?.page?.total);
+    // meta.page.total is authoritative when present, so it is checked first: a page
+    // can legitimately come back short of the limit while more rows remain.
+    // With no total, a short page ends the walk, and an absent `links.next` only ends
+    // it when the document actually has a `links` object. Treating a MISSING links
+    // object as "no next page" was the bug: an install that emits neither total nor
+    // links would stop after one FULL page — the exact 30-item truncation this
+    // function exists to prevent.
     const done =
       doc.data.length === 0 ||
-      (Number.isFinite(total) ? offset >= total : !doc.links?.next);
+      (Number.isFinite(total)
+        ? offset >= total
+        : doc.data.length < PAGE_LIMIT ||
+          (!!doc.links && typeof doc.links === 'object' && !doc.links.next));
     if (done) return { data, included };
   }
 

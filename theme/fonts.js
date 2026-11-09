@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useFonts } from 'expo-font';
 import * as logger from '../services/logger';
 import {
@@ -43,10 +44,17 @@ export function useAppFonts() {
     Lexend_600SemiBold,
     Lexend_700Bold,
   });
-  if (error) {
-    // Degrade gracefully to the system font rather than blocking the app on a font failure.
-    logger.warn('Fonts', 'Font load failed — falling back to system font', { error: error?.message ?? error });
-    return true;
-  }
-  return loaded;
+  // Logged from an effect, not the render body: `error` stays truthy for the rest of
+  // the session and App re-renders on every store change, so warning inline meant one
+  // log line and one AsyncStorage write per render.
+  useEffect(() => {
+    if (error) {
+      logger.warn('Fonts', 'Font load failed — falling back to system font', {
+        error: error?.message ?? error,
+      });
+    }
+  }, [error]);
+
+  // Degrade gracefully to the system font rather than blocking the app on a font failure.
+  return loaded || !!error;
 }

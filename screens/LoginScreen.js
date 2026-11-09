@@ -76,7 +76,10 @@ export default function LoginScreen() {
       const trimmedUsername = username.trim();
       const client = createApiClient({ username: trimmedUsername, password });
       const response = await client.get('/users/me');
-      const user = normalizeProfile(response.data.data);
+      // readResource, like services/profile.js: a captive portal or Stud.IP's own HTML
+      // login page would otherwise throw a TypeError inside normalizeProfile and be
+      // reported as UNKNOWN, costing the user one of three attempts before lockout.
+      const user = normalizeProfile(readResource(response));
       // Credentials accepted: drop whatever the previous account left in the cache
       // before bootstrap can read it (user-owned keys in NON_CACHE_KEYS survive).
       await clearAllCache();
