@@ -28,7 +28,7 @@ exactly like a browser.
 | Stud.IP login (username/password) | Entered by the student | OS secure keychain (`expo-secure-store`, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`) | Only as an HTTPS Basic-Auth header to the official Stud.IP API |
 | Courses, timetable, news, profile | Student's own Stud.IP account | On-device cache (`AsyncStorage`) | No — fetched for display only |
 | Deadlines, exam plans, RSVPs, checklist ticks | Created by the student | On-device (`AsyncStorage`) | No |
-| Campus/Mensa/guide content | Public Supabase (read-only) + bundled JSON | On-device cache | No — anonymous public read only |
+| Campus/Mensa/guide content | Bundled JSON shipped inside the app | In the app bundle | No — no server is contacted |
 | Campus Radar profile & messages | Self-authored by the student | On-device; messages are session-only | Only peer-to-peer over Bluetooth (no server) |
 | Diagnostic logs | The app itself | On-device (`AsyncStorage`), capped, no credentials/PII | No |
 
@@ -37,8 +37,8 @@ exactly like a browser.
 - **Zero analytics / tracking / advertising.** No Firebase, Crashlytics, Sentry, Segment, or any
   telemetry library is present. Verified across the whole codebase.
 - **Serverless.** The only network calls are to **first-party university endpoints** (Stud.IP,
-  QIS, the SSO IdP, the Campus-Company Mensa page, RLP collaboration platforms, library booking)
-  and an **anonymous read-only** public-content database (Supabase, `persistSession: false`).
+  QIS, the SSO IdP, the Campus-Company Mensa page, RLP collaboration platforms, library booking).
+  Campus content is bundled into the app, so displaying it contacts nothing at all.
   Campus Radar uses a **direct Bluetooth mesh** — no backend, no accounts.
 - **On-device only.** Personal data is written to `AsyncStorage`/secure keychain and never
   transmitted to any server operated by the developer.

@@ -44,7 +44,7 @@ export default function PrivacyPolicyScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={styles.introBanner}>
         <Text style={styles.introText}>
-          This app is a student-led project with no official affiliation with Hochschule Trier. Personal data (credentials, courses, timetable) is stored exclusively on your device. Campus content is loaded from Supabase — no personal data is transferred. No advertising. No personal tracking.
+          This app is a student-led project with no official affiliation with Hochschule Trier. Personal data (credentials, courses, timetable) is stored exclusively on your device. Campus content (mensa menu, events, resources) ships inside the app and is shown without contacting a server. No advertising. No personal tracking.
         </Text>
       </View>
 
@@ -100,12 +100,6 @@ export default function PrivacyPolicyScreen() {
 
       <Section title="External Services (Third Parties)">
         <DataRow
-          icon="globe-outline"
-          title="Supabase (supabase.com)"
-          detail={'Purpose: Delivery of campus content (mensa menu, events, resources)\nData: No personal data — anonymous read access to public content only\nLocation: EU (Frankfurt)\nPrivacy: supabase.com/privacy'}
-        />
-        <View style={styles.divider} />
-        <DataRow
           icon="phone-portrait-outline"
           title="Expo Application Services (expo.dev)"
           detail={'Purpose: App updates (OTA) and build infrastructure\nData: Technical device data for update checks (no user data)\nLocation: USA\nPrivacy: expo.dev/privacy'}
@@ -145,7 +139,7 @@ export default function PrivacyPolicyScreen() {
 
       <Section title="Data Sharing">
         <Text style={styles.body}>
-          Your personal data (credentials, profile, courses, timetable) is not shared with or sold to third parties. The app only connects to Hochschule Trier's Stud.IP API to retrieve your own data.{'\n\n'}Campus content (mensa menu, campus events) is provided via Supabase — no personal data is transferred in this process.
+          Your personal data (credentials, profile, courses, timetable) is not shared with or sold to third parties. The app only connects to Hochschule Trier's Stud.IP API to retrieve your own data.{'\n\n'}Campus content (mensa menu, campus events) is bundled into the app itself — no external service is queried to display it and nothing is transmitted.
         </Text>
       </Section>
 

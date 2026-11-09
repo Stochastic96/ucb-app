@@ -1,27 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-// supabase.js calls createClient() at import time (throws without env vars),
-// so we replace it with a controllable mock builder.
-jest.mock('../../services/supabase', () => ({
-  supabase: { from: jest.fn() },
-}));
-
-import { supabase } from '../../services/supabase';
-import { getISOWeekString, getCampusEvents } from '../../services/contentService';
-
-// Build a thenable query builder whose terminal .order() resolves to `result`.
-function mockQuery(result) {
-  const builder = {
-    select: jest.fn(() => builder),
-    eq: jest.fn(() => builder),
-    order: jest.fn(() => Promise.resolve(result)),
-  };
-  return builder;
-}
+import {
+  getISOWeekString,
+  getCampusEvents,
+  getSportsSchedule,
+  getCampusResources,
+  getMensaWeek,
+  getSemesterCalendar,
+  getGuideContent,
+} from '../../services/contentService';
 
 beforeEach(async () => {
   await AsyncStorage.clear();
-  supabase.from.mockReset();
 });
 
 describe('getISOWeekString', () => {
@@ -41,94 +30,82 @@ describe('getISOWeekString', () => {
   });
 });
 
-describe('getCampusEvents — success path', () => {
-  it('shapes rows from Supabase and reports online', async () => {
-    supabase.from.mockReturnValue(
-      mockQuery({
-        data: [
-          {
-            id: 'e1',
-            title: 'Welcome Party',
-            date: '2024-04-01',
-            end_date: null,
-            category: 'party',
-            organizer: 'AStA',
-            time: '19:00',
-            is_recurring: false,
-          },
-        ],
-        error: null,
-      })
-    );
-
+describe('bundled campus content', () => {
+  it('serves campus events from the bundle in the shape the screens expect', async () => {
     const { data, isOffline } = await getCampusEvents();
-
-    expect(isOffline).toBe(false);
-    expect(data).toHaveLength(1);
+    expect(Array.isArray(data)).toBe(true);
+    expect(data.length).toBeGreaterThan(0);
     expect(data[0]).toMatchObject({
-      id: 'e1',
-      title: 'Welcome Party',
-      endDate: null,
-      isRecurring: false,
+      id: expect.any(String),
+      title: expect.any(String),
+      category: expect.any(String),
     });
-    // result is cached under the remote cache key
-    const cached = await AsyncStorage.getItem('ucb_remote_campus_events');
-    expect(cached).toBeTruthy();
+    // Bundled content is always available, so a read is never a degraded one.
+    expect(isOffline).toBe(false);
+  });
+
+  it('serves the sports schedule with day and start time', async () => {
+    const { data } = await getSportsSchedule();
+    expect(data.length).toBeGreaterThan(0);
+    expect(data[0]).toMatchObject({
+      day: expect.any(String),
+      startTime: expect.any(String),
+      sport: expect.any(String),
+    });
+  });
+
+  it('serves campus resources', async () => {
+    const { data } = await getCampusResources();
+    expect(data.length).toBeGreaterThan(0);
+    expect(data[0].id).toEqual(expect.any(String));
+  });
+
+  it('serves the mensa week as an object, not a list', async () => {
+    const { data } = await getMensaWeek();
+    expect(Array.isArray(data)).toBe(false);
+    expect(data).toHaveProperty('days');
+  });
+
+  it('serves the semester calendar with a current semester and a list', async () => {
+    const { data } = await getSemesterCalendar();
+    expect(data).toHaveProperty('current');
+    expect(Array.isArray(data.semesters)).toBe(true);
   });
 });
 
-describe('getCampusEvents — offline fallback', () => {
-  it('falls back to bundled JSON on a network error', async () => {
-    supabase.from.mockReturnValue(
-      mockQuery({ data: null, error: { message: 'Network request failed' } })
-    );
-
-    const { data, isOffline } = await getCampusEvents();
-
-    expect(isOffline).toBe(true);
-    expect(Array.isArray(data)).toBe(true);
+describe('getGuideContent', () => {
+  it('serves every category the Guide screen can open', async () => {
+    const categories = [
+      'emergency', 'checklist', 'glossary', 'phrases', 'faq', 'contacts',
+      'offices', 'work', 'health', 'accommodation', 'bureaucracy', 'language',
+      'rights', 'buildings',
+    ];
+    for (const category of categories) {
+      const { data } = await getGuideContent(category);
+      expect(data).toBeDefined();
+    }
   });
 
-  it('prefers the remote cache over bundled JSON when present', async () => {
-    await AsyncStorage.setItem(
-      'ucb_remote_campus_events',
-      JSON.stringify([{ id: 'cached', title: 'From cache' }])
-    );
-    supabase.from.mockReturnValue(
-      mockQuery({ data: null, error: { message: 'Network request failed' } })
-    );
+  it('returns an empty list for an unknown category instead of throwing', async () => {
+    const { data } = await getGuideContent('not_a_category');
+    expect(data).toStrictEqual([]);
+  });
+});
 
-    const { data, isOffline } = await getCampusEvents();
-
-    expect(isOffline).toBe(true);
-    expect(data[0]).toMatchObject({ id: 'cached', title: 'From cache' });
+describe('no remote dependency', () => {
+  // The old implementation mirrored Supabase responses into ucb_remote_* keys, which
+  // "Delete all data" (Object.values(STORAGE_KEYS)) never erased. Bundled content must
+  // not write anything to storage at all.
+  it('writes nothing to AsyncStorage', async () => {
+    await Promise.all([getCampusEvents(), getSportsSchedule(), getGuideContent('faq')]);
+    const keys = await AsyncStorage.getAllKeys();
+    expect(keys).toStrictEqual([]);
   });
 
-  it('propagates non-network (e.g. RLS/server) errors instead of falling back', async () => {
-    supabase.from.mockReturnValue(
-      mockQuery({ data: null, error: { message: 'permission denied for table' } })
-    );
-
-    await expect(getCampusEvents()).rejects.toBeDefined();
-  });
-
-  it('propagates a PostgREST/SQLSTATE-coded error', async () => {
-    supabase.from.mockReturnValue(
-      mockQuery({ data: null, error: { code: '42501', message: 'new row violates row-level security policy' } })
-    );
-
-    await expect(getCampusEvents()).rejects.toBeDefined();
-  });
-
-  // Regression for the offline-first inversion bug: an opaque/uncoded fetch error
-  // (how supabase-js surfaces a real network failure) must fall back, NOT throw.
-  it('falls back on an opaque/uncoded error (real offline default), does not throw', async () => {
-    supabase.from.mockReturnValue(
-      mockQuery({ data: null, error: { message: 'Failed to fetch' } })
-    );
-
-    const { data, isOffline } = await getCampusEvents();
-    expect(isOffline).toBe(true);
-    expect(Array.isArray(data)).toBe(true);
+  it('exposes no write functions', () => {
+    // eslint-disable-next-line global-require
+    const mod = require('../../services/contentService');
+    const writers = Object.keys(mod).filter((k) => /^(upsert|delete)/.test(k));
+    expect(writers).toStrictEqual([]);
   });
 });

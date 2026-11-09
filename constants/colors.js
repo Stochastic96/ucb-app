@@ -11,7 +11,7 @@ export const TEXT_SECONDARY = '#555555';
 export const ACCENT = '#EDF6E5';
 
 // Campus-event category colors — used by HomeScreen and EventsScreen.
-// Keyed by the `category` field returned from Supabase `campus_events`.
+// Keyed by the `category` field of the bundled campus events (data/events_campus.json).
 export const CATEGORY_COLORS = {
   party: '#E91E63',
   gaming: '#7B1FA2',

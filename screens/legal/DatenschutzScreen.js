@@ -44,7 +44,7 @@ export default function DatenschutzScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={styles.introBanner}>
         <Text style={styles.introText}>
-          Diese App ist ein studentengeführtes Projekt und steht in keiner offiziellen Verbindung zur Hochschule Trier. Persönliche Daten (Zugangsdaten, Kurse, Termine) werden ausschließlich lokal auf deinem Gerät gespeichert. Campusinhalte werden von Supabase geladen — dabei werden keine personenbezogenen Daten übertragen. Keine Werbung. Kein personenbezogenes Tracking.
+          Diese App ist ein studentengeführtes Projekt und steht in keiner offiziellen Verbindung zur Hochschule Trier. Persönliche Daten (Zugangsdaten, Kurse, Termine) werden ausschließlich lokal auf deinem Gerät gespeichert. Campusinhalte (Mensaplan, Events, Ressourcen) sind in der App enthalten und werden ohne Serverabfrage angezeigt. Keine Werbung. Kein personenbezogenes Tracking.
         </Text>
       </View>
 
@@ -88,12 +88,6 @@ export default function DatenschutzScreen() {
 
       <Section title="Externe Dienste (Drittanbieter)">
         <DataRow
-          icon="globe-outline"
-          title="Supabase (supabase.com)"
-          detail={'Zweck: Bereitstellung von Campusinhalten (Mensaplan, Events, Ressourcen)\nDaten: Keine personenbezogenen Daten — nur anonyme Lesezugriffe auf öffentliche Inhalte\nStandort: EU (Frankfurt)\nDatenschutz: supabase.com/privacy'}
-        />
-        <View style={styles.divider} />
-        <DataRow
           icon="phone-portrait-outline"
           title="Expo Application Services (expo.dev)"
           detail={'Zweck: App-Updates (OTA) und Build-Infrastruktur\nDaten: Technische Gerätedaten für Update-Prüfung (keine Nutzerdaten)\nStandort: USA\nDatenschutz: expo.dev/privacy'}
@@ -133,7 +127,7 @@ export default function DatenschutzScreen() {
 
       <Section title="Datenweitergabe">
         <Text style={styles.body}>
-          Deine persönlichen Daten (Zugangsdaten, Profil, Kurse, Termine) werden nicht an Dritte weitergegeben oder verkauft. Die App stellt lediglich eine Verbindung zur Stud.IP-API der Hochschule Trier her, um deine eigenen Daten abzurufen.{'\n\n'}Campusinhalte (Mensaplan, Campus-Events) werden über Supabase bereitgestellt — dabei werden keine personenbezogenen Daten übertragen.
+          Deine persönlichen Daten (Zugangsdaten, Profil, Kurse, Termine) werden nicht an Dritte weitergegeben oder verkauft. Die App stellt lediglich eine Verbindung zur Stud.IP-API der Hochschule Trier her, um deine eigenen Daten abzurufen.{'\n\n'}Campusinhalte (Mensaplan, Campus-Events) sind fest in der App enthalten — für ihre Anzeige wird kein externer Dienst abgefragt und nichts übertragen.
         </Text>
       </Section>
 
