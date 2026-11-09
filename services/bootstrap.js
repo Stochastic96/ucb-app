@@ -72,8 +72,9 @@ async function _runBootstrap(force) {
     const coursesResult = await fetchCourses(userId, force);
     const allCourses = coursesResult?.data ?? [];
 
-    // Fetch events for all enrolled courses — needed to determine which are active
-    const allEvents = (await fetchAllEvents(allCourses, force)) ?? [];
+    // One request for the whole calendar when the install serves /users/{id}/events,
+    // otherwise one per course. Needed to determine which courses are active.
+    const allEvents = (await fetchAllEvents(allCourses, force, { userId })) ?? [];
 
     // Keep only courses that have events in the current/upcoming semester window
     const activeCourseIds = deriveActiveCourseIds(allEvents);

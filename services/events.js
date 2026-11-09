@@ -1,13 +1,20 @@
 import { getApiClient, classifyError, getAllPages, isStudipId, studipId, staleOrThrow } from './api';
-import { setCache, getCache } from './cache';
+import { setCache, getCache, getStaleCacheData } from './cache';
 import { CACHE_TTL } from '../constants/config';
 import { concurrentSettled } from '../utils/concurrentMap';
+import useStore from '../store/useStore';
 import { toMillis } from '../utils/datetime';
 import * as logger from './logger';
 
 // A bad password or a missing credential is about the session, not about one course:
 // the moment one course reports it, stop asking for the rest.
 const SESSION_ERRORS = new Set(['AUTH_FAILED', 'NO_CREDENTIALS']);
+
+// The whole-calendar read caches under this one key — which is also the key
+// bootstrap's hydrateStoreFromCache() reads on a cold start. Before this, only
+// per-course `events_<id>` keys were ever written, so that hydration never found
+// anything and the timetable stayed empty until the first network round trip.
+const USER_EVENTS_CACHE_KEY = 'events';
 
 function parseLocation(location) {
   if (!location) return { room: '', building: '', buildingId: null };
@@ -61,8 +68,47 @@ function mapEvent(raw, course) {
   };
 }
 
+// On course-events the `owner` relationship is the course the date belongs to.
+function ownerCourseId(raw) {
+  const id = raw?.relationships?.owner?.data?.id;
+  return typeof id === 'string' ? id : null;
+}
+
 function errorType(err) {
   return err?.type ?? classifyError(err).type;
+}
+
+// /users/{id}/events returns the student's whole calendar in ONE request, instead of
+// one request per course. Returns null when the route gives us nothing usable, so the
+// caller can fall back to the per-course reads.
+//
+// Dates whose owner is not one of `courses` are dropped: that is either a course the
+// semester filter excluded, or a personal calendar entry, and the timetable is
+// course-oriented. Which matches what the per-course path could ever return anyway.
+async function fetchUserEvents(client, userId, courses, forceRefresh) {
+  if (!forceRefresh) {
+    const cached = await getCache(USER_EVENTS_CACHE_KEY, CACHE_TTL.EVENTS);
+    if (Array.isArray(cached?.data) && cached.data.length > 0) return cached.data;
+  }
+
+  const byCourseId = new Map(courses.map((c) => [c.id, c]));
+  const { data: raw } = await getAllPages(client, `/users/${studipId(userId)}/events`);
+
+  const data = raw
+    .filter((e) => isStudipId(e?.id))
+    .map((e) => {
+      const course = byCourseId.get(ownerCourseId(e));
+      return course ? mapEvent(e, course) : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => (toMillis(a.start) ?? Infinity) - (toMillis(b.start) ?? Infinity));
+
+  // An empty answer is ambiguous — a student with no dates looks the same as an
+  // install that does not serve this route. Fall back rather than cache the emptiness.
+  if (data.length === 0) return null;
+
+  try { await setCache(USER_EVENTS_CACHE_KEY, data); } catch {}
+  return data;
 }
 
 async function fetchEventsForCourse(course, client, forceRefresh = false) {
@@ -91,7 +137,7 @@ async function fetchEventsForCourse(course, client, forceRefresh = false) {
 
 // Returns the flattened, time-sorted events of every course. Does NOT write the store:
 // bootstrap trims the list to the active courses first and sets it once.
-export async function fetchAllEvents(courses, forceRefresh = false) {
+export async function fetchAllEvents(courses, forceRefresh = false, { userId = null } = {}) {
   if (!Array.isArray(courses) || courses.length === 0) return [];
 
   let client;
@@ -99,6 +145,31 @@ export async function fetchAllEvents(courses, forceRefresh = false) {
     client = await getApiClient();
   } catch (err) {
     throw classifyError(err);
+  }
+
+  // Preferred path: one request for the entire calendar.
+  if (userId) {
+    try {
+      const all = await fetchUserEvents(client, userId, courses, forceRefresh);
+      if (all) return all;
+      logger.info('Events', 'User calendar held no course dates, reading per course');
+    } catch (err) {
+      const type = errorType(err);
+      // A rejected session is not something the per-course path can fix.
+      if (SESSION_ERRORS.has(type)) throw err?.type ? err : classifyError(err);
+      // 404 means this install does not serve the route — that is what the fallback
+      // is for. Anything else (offline, 5xx, rate limit) is better answered with the
+      // saved calendar than with N more requests.
+      if (err?.response?.status !== 404) {
+        const stale = await getStaleCacheData(USER_EVENTS_CACHE_KEY);
+        if (Array.isArray(stale?.data) && stale.data.length > 0) {
+          if (type === 'NO_INTERNET') useStore.getState().setOffline(true);
+          logger.warn('Events', 'User calendar failed, serving the saved one', { type });
+          return stale.data;
+        }
+      }
+      logger.warn('Events', 'User calendar unavailable, reading per course', { type });
+    }
   }
 
   let sessionError = null;
