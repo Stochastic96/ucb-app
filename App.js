@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { AppState, useColorScheme, Text, TextInput } from 'react-native';
+import { AppState, useColorScheme, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer as NavContainer } from '@react-navigation/native';
 import { PaperProvider, MD3LightTheme, MD3DarkTheme, configureFonts } from 'react-native-paper';
@@ -280,12 +280,14 @@ export default function App() {
     }
   };
 
-  if (!languageReady || !fontsReady || !onboardReady) return null;
+  if (!languageReady || !fontsReady || !onboardReady) {
+    return <SafeAreaProvider><View style={{ flex: 1, backgroundColor: '#ffffff' }} /></SafeAreaProvider>;
+  }
 
   const displayError = initError || bootstrapError;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView key={language} style={{ flex: 1 }}>
     <SafeAreaProvider>
       <ThemeProvider>
         <MotionProvider>

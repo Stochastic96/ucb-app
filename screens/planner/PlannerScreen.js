@@ -115,9 +115,13 @@ export default function PlannerScreen({ navigation }) {
 
   const toggleDone = useCallback(async (id, current) => {
     const { isOffline } = useStore.getState();
-    updateDeadline(id, { completed: !current });
-    const next = deadlines.map((d) => d.id === id ? { ...d, completed: !current } : d);
+    // Read the freshest persisted list (not a render-time closure) so rapid taps can't
+    // persist a stale snapshot. Write AsyncStorage first, then Zustand + local state.
+    const list = await loadDeadlines();
+    const next = list.map((d) => (d.id === id ? { ...d, completed: !current } : d));
     await saveDeadlines(next);
+    updateDeadline(id, { completed: !current });
+    setDeadlines(next);
     if (!current) {
       if (isOffline) {
         enqueueOfflineOp('CANCEL_DEADLINE_REMINDERS', { deadlineId: id });
@@ -125,7 +129,7 @@ export default function PlannerScreen({ navigation }) {
         await cancelDeadlineReminders(id);
       }
     }
-  }, [deadlines]);
+  }, []);
 
   const confirmDelete = (id, title) => {
     Alert.alert(t('planner_delete_title'), t('planner_delete_msg', { title }), [
@@ -140,9 +144,13 @@ export default function PlannerScreen({ navigation }) {
           } else {
             await cancelDeadlineReminders(id);
           }
-          removeDeadline(id);
-          const next = deadlines.filter((d) => d.id !== id);
+          // Read the freshest persisted list so a second delete can't resurrect a
+          // just-removed deadline from a stale closure. AsyncStorage first, then store + local.
+          const list = await loadDeadlines();
+          const next = list.filter((d) => d.id !== id);
           await saveDeadlines(next);
+          removeDeadline(id);
+          setDeadlines(next);
         },
       },
     ]);

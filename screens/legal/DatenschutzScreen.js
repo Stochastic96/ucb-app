@@ -146,7 +146,7 @@ export default function DatenschutzScreen() {
         </Text>
       </Section>
 
-      <Text style={styles.footer}>Stand: Juli 2026 · UCB App v1.0.0 · Studentenprojekt</Text>
+      <Text style={styles.footer}>Stand: September 2026 · UCB App v2.0.0 · Studentenprojekt</Text>
     </ScrollView>
   );
 }

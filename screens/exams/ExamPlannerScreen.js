@@ -96,7 +96,9 @@ export default function ExamPlannerScreen({ navigation, route }) {
       const plan = {
         courseId,
         courseTitle,
-        examDate: examDate.toISOString().split('T')[0],
+        // Format from LOCAL date parts — toISOString() converts local midnight to the previous
+        // day in Germany (UTC+1/+2), which would store/remind the exam one day early.
+        examDate: `${examDate.getFullYear()}-${String(examDate.getMonth() + 1).padStart(2, '0')}-${String(examDate.getDate()).padStart(2, '0')}`,
         examTime: timeStr,
         room: room.trim(),
         building: building.trim(),

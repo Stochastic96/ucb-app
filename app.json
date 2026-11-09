@@ -15,7 +15,8 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.ucbnavigator.ios",
+      "bundleIdentifier": "com.ddiablo.ucbnavigator",
+      "appleTeamId": "W2Z3YADTX9",
       "infoPlist": {
         "NSBluetoothAlwaysUsageDescription": "UCB Navigator uses Bluetooth to discover and chat with nearby students on campus. No data leaves your device via any server.",
         "NSBluetoothPeripheralUsageDescription": "UCB Navigator uses Bluetooth to let nearby students discover you for offline campus socializing.",

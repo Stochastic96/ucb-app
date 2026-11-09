@@ -37,7 +37,7 @@ export default function CampusResourcesScreen() {
       const q = query.toLowerCase();
       result = result.filter(
         (r) =>
-          r.name?.toLowerCase().includes(q) ||
+          r.title?.toLowerCase().includes(q) ||
           r.description?.toLowerCase().includes(q) ||
           r.tip?.toLowerCase().includes(q)
       );

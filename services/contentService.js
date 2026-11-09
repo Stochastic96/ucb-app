@@ -26,16 +26,24 @@ async function withFallback(cacheKey, fetcher, localFallback) {
     fetchError = err;
     logger.warn('ContentService', `fetch failed for "${cacheKey}"`, { error: err?.message ?? err });
 
-    // Propagate server/database/RLS errors, but fall back to cache for network/connection errors
-    const isNetworkError =
-      err.code === 'ECONNABORTED' ||
-      err.code === 'ERR_NETWORK' ||
-      err.name === 'AbortError' ||
-      err.message === 'Network request failed' ||
-      err.message === 'Network Error' ||
-      (err.message?.toLowerCase().includes('network') && !err.response);
+    // Offline-first default: fall back to cache/bundled data for ANY error UNLESS it is a
+    // positively-identified database/RLS/PostgREST error (which a screen SHOULD surface so an
+    // admin notices a misconfiguration). Supabase-js runs on fetch, so a real offline/network
+    // failure arrives as a TypeError with no SQLSTATE — those must NOT be thrown, or the offline
+    // fallback silently breaks (that was the bug). We therefore identify DB errors positively and
+    // treat everything else (network, timeout, unknown) as offline → fall back.
+    const code = typeof err?.code === 'string' ? err.code : '';
+    const msg = (typeof err?.message === 'string' ? err.message : '').toLowerCase();
+    const isDatabaseError =
+      code.startsWith('PGRST') ||          // PostgREST error codes
+      /^[0-9A-Z]{5}$/.test(code) ||        // Postgres SQLSTATE (e.g. "42501" RLS, "42P01" undefined table)
+      msg.includes('permission denied') || // RLS / GRANT failures surfaced as text
+      msg.includes('row-level security') ||
+      msg.includes('row level security') ||
+      msg.includes('violates') ||          // constraint / policy violations
+      msg.includes('policy');
 
-    if (!isNetworkError) {
+    if (isDatabaseError) {
       throw err;
     }
   }

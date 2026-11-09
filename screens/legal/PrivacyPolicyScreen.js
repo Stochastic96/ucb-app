@@ -158,7 +158,7 @@ export default function PrivacyPolicyScreen() {
         </Text>
       </Section>
 
-      <Text style={styles.footer}>As of July 2026 · UCB App v1.0.0 · Student Project</Text>
+      <Text style={styles.footer}>As of September 2026 · UCB App v2.0.0 · Student Project</Text>
     </ScrollView>
   );
 }

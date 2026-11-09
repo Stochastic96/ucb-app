@@ -6,7 +6,7 @@ import ListRow from '../../components/ListRow';
 import { useTranslation } from '../../services/i18n';
 import { useTheme, useThemedStyles } from '../../theme/ThemeProvider';
 import { guideCategoryColor, withAlpha } from '../../constants/colors';
-import buildings from '../../data/buildings.json';
+import { getAllBuildings, isMainCampusBuilding } from '../../services/buildings';
 import checklist from '../../data/guide_checklist.json';
 import offices from '../../data/guide_offices.json';
 import glossary from '../../data/guide_glossary.json';
@@ -14,6 +14,15 @@ import phrases from '../../data/guide_phrases.json';
 import faq from '../../data/guide_faq.json';
 import contacts from '../../data/guide_contacts.json';
 import emergency from '../../data/guide_emergency.json';
+import work from '../../data/guide_work.json';
+import health from '../../data/guide_health.json';
+import accommodation from '../../data/guide_accommodation.json';
+import bureaucracy from '../../data/guide_bureaucracy.json';
+import language from '../../data/guide_language.json';
+import rights from '../../data/guide_rights.json';
+
+// Main-campus buildings only, matching the Guide detail list + Map screen (no dormitories).
+const campusBuildings = getAllBuildings().filter(isMainCampusBuilding);
 
 export default function GuideScreen({ navigation }) {
   const t = useTranslation();
@@ -24,19 +33,19 @@ export default function GuideScreen({ navigation }) {
 
   const categories = [
     { id: 'emergency', icon: 'alert-circle-outline', label: t('guide_cat_emergency'), count: emergency.length, desc: t('guide_cat_emergency_desc') },
-    { id: 'buildings', icon: 'home-outline', label: t('guide_cat_buildings'), count: buildings.length, desc: t('guide_cat_buildings_desc') },
+    { id: 'buildings', icon: 'home-outline', label: t('guide_cat_buildings'), count: campusBuildings.length, desc: t('guide_cat_buildings_desc') },
     { id: 'checklist', icon: 'checkbox-outline', label: t('guide_cat_checklist'), count: checklist.length, desc: t('guide_cat_checklist_desc') },
     { id: 'offices', icon: 'business-outline', label: t('guide_cat_offices'), count: offices.length, desc: t('guide_cat_offices_desc') },
     { id: 'contacts', icon: 'person-outline', label: t('guide_cat_contacts'), count: contacts.length, desc: t('guide_cat_contacts_desc') },
     { id: 'glossary', icon: 'book-outline', label: t('guide_cat_glossary'), count: glossary.length, desc: t('guide_cat_glossary_desc') },
     { id: 'phrases', icon: 'chatbubble-outline', label: t('guide_cat_phrases'), count: phrases.length, desc: t('guide_cat_phrases_desc') },
     { id: 'faq', icon: 'help-circle-outline', label: t('guide_cat_faq'), count: faq.length, desc: t('guide_cat_faq_desc') },
-    { id: 'work', icon: 'briefcase-outline', label: t('guide_cat_work'), count: 6, desc: t('guide_cat_work_desc') },
-    { id: 'health', icon: 'medical-outline', label: t('guide_cat_health'), count: 6, desc: t('guide_cat_health_desc') },
-    { id: 'accommodation', icon: 'bed-outline', label: t('guide_cat_accommodation'), count: 5, desc: t('guide_cat_accommodation_desc') },
-    { id: 'bureaucracy', icon: 'document-text-outline', label: t('guide_cat_bureaucracy'), count: 7, desc: t('guide_cat_bureaucracy_desc') },
-    { id: 'language', icon: 'language-outline', label: t('guide_cat_language'), count: 4, desc: t('guide_cat_language_desc') },
-    { id: 'rights', icon: 'shield-checkmark-outline', label: t('guide_cat_rights'), count: 4, desc: t('guide_cat_rights_desc') },
+    { id: 'work', icon: 'briefcase-outline', label: t('guide_cat_work'), count: work.concepts.length, desc: t('guide_cat_work_desc') },
+    { id: 'health', icon: 'medical-outline', label: t('guide_cat_health'), count: health.concepts.length, desc: t('guide_cat_health_desc') },
+    { id: 'accommodation', icon: 'bed-outline', label: t('guide_cat_accommodation'), count: accommodation.concepts.length, desc: t('guide_cat_accommodation_desc') },
+    { id: 'bureaucracy', icon: 'document-text-outline', label: t('guide_cat_bureaucracy'), count: bureaucracy.concepts.length, desc: t('guide_cat_bureaucracy_desc') },
+    { id: 'language', icon: 'language-outline', label: t('guide_cat_language'), count: language.concepts.length, desc: t('guide_cat_language_desc') },
+    { id: 'rights', icon: 'shield-checkmark-outline', label: t('guide_cat_rights'), count: rights.concepts.length, desc: t('guide_cat_rights_desc') },
   ];
 
   const visibleCategories = useMemo(() => {

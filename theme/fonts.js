@@ -1,4 +1,5 @@
 import { useFonts } from 'expo-font';
+import * as logger from '../services/logger';
 import {
   SpaceGrotesk_400Regular,
   SpaceGrotesk_500Medium,
@@ -32,7 +33,7 @@ export const FONT_FAMILY = {
 // Loads every weight the app references. Returns true once all fonts are ready.
 // App.js gates rendering on this so text never flashes the system fallback.
 export function useAppFonts() {
-  const [loaded] = useFonts({
+  const [loaded, error] = useFonts({
     SpaceGrotesk_400Regular,
     SpaceGrotesk_500Medium,
     SpaceGrotesk_600SemiBold,
@@ -42,5 +43,10 @@ export function useAppFonts() {
     Lexend_600SemiBold,
     Lexend_700Bold,
   });
+  if (error) {
+    // Degrade gracefully to the system font rather than blocking the app on a font failure.
+    logger.warn('Fonts', 'Font load failed — falling back to system font', { error: error?.message ?? error });
+    return true;
+  }
   return loaded;
 }

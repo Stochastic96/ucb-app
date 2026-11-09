@@ -34,15 +34,15 @@ export default function LegalScreen() {
 
       <Section title="App Information">
         <Row label="Name" value="UCB – Campus Companion" />
-        <Row label="Version" value="1.0.0 (Beta)" />
+        <Row label="Version" value="2.0.0" />
         <Row label="Type" value="Student-led project" />
         <Row label="Platform" value="iOS / Android (React Native)" />
       </Section>
 
       <Section title="Service Provider / App Operator (§ 5 DDG)">
-        <Row label="Service Provider" value="Student Development Team &quot;UCB App&quot;" />
+        <Row label="Service Provider" value={'Student Development Team "UCB App"'} />
         <Row label="Represented by" value="Prashant Sharma (Student Project Lead)" />
-        <Row label="Postal Address" value="c/o Umwelt-Campus Birkenfeld&#10;Campusallee 9–11, Geb. 9924&#10;55768 Birkenfeld, Germany" />
+        <Row label="Postal Address" value={"c/o Umwelt-Campus Birkenfeld\nCampusallee 9–11, Geb. 9924\n55768 Birkenfeld, Germany"} />
         <Row label="Email" value="ucb-app-dev@umwelt-campus.de" />
         <Row label="Legal Form" value="Unofficial student research project (no corporate entity)" />
       </Section>

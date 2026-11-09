@@ -298,7 +298,7 @@ export default function SettingsScreen() {
         <Text style={styles.sectionTitle}>{t('settings_section_about')}</Text>
         <View style={styles.settingRow}>
           <Text style={styles.settingLabel}>{t('settings_app_version')}</Text>
-          <Text style={styles.settingValue}>1.0.0</Text>
+          <Text style={styles.settingValue}>2.0.0</Text>
         </View>
         <View style={[styles.settingRow, { borderBottomWidth: 0 }]}>
           <Text style={styles.settingLabel}>{t('settings_api')}</Text>

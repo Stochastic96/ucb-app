@@ -34,7 +34,7 @@ export default function ImpressumScreen() {
 
       <Section title="App-Information">
         <Row label="Name" value="UCB – Campus-Begleiter" />
-        <Row label="Version" value="1.0.0 (Beta)" />
+        <Row label="Version" value="2.0.0" />
         <Row label="Art" value="Studentengeführtes Projekt" />
         <Row label="Plattform" value="iOS / Android (React Native)" />
       </Section>
@@ -42,7 +42,7 @@ export default function ImpressumScreen() {
       <Section title="Diensteanbieter / App-Betreiber (§ 5 DDG)">
         <Row label="Diensteanbieter" value="Studentisches Entwicklerteam „UCB App“" />
         <Row label="Vertreten durch" value="Prashant Sharma (Studentische Projektleitung)" />
-        <Row label="Postanschrift" value="c/o Umwelt-Campus Birkenfeld&#10;Campusallee 9–11, Geb. 9924&#10;55768 Birkenfeld, Deutschland" />
+        <Row label="Postanschrift" value={"c/o Umwelt-Campus Birkenfeld\nCampusallee 9–11, Geb. 9924\n55768 Birkenfeld, Deutschland"} />
         <Row label="E-Mail" value="ucb-app-dev@umwelt-campus.de" />
         <Row label="Rechtsform" value="Inoffizielles, studentisches Forschungsprojekt (keine juristische Person)" />
       </Section>

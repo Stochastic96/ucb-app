@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { STORAGE_KEYS } from '../constants/storageKeys';
 import en from '../constants/translations/en';
 import de from '../constants/translations/de';
 
@@ -7,7 +8,7 @@ let _language = 'en';
 
 export async function initLanguage() {
   try {
-    const lang = await AsyncStorage.getItem('ucb_language');
+    const lang = await AsyncStorage.getItem(STORAGE_KEYS.LANGUAGE);
     if (lang === 'de' || lang === 'en') _language = lang;
   } catch {}
 }
@@ -19,7 +20,7 @@ export function getLanguage() {
 export async function saveLanguage(lang) {
   _language = lang;
   try {
-    await AsyncStorage.setItem('ucb_language', lang);
+    await AsyncStorage.setItem(STORAGE_KEYS.LANGUAGE, lang);
   } catch {}
 }
 

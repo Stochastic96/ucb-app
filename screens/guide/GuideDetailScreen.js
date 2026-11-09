@@ -12,7 +12,7 @@ import guideEmergency from '../../data/guide_emergency.json';
 import { Linking } from 'react-native';
 import SearchBar from '../../components/SearchBar';
 import { useTranslation } from '../../services/i18n';
-import { getAllBuildings } from '../../services/buildings';
+import { getAllBuildings, isMainCampusBuilding } from '../../services/buildings';
 import InfoSectionView from './InfoSectionView';
 import guideWork from '../../data/guide_work.json';
 import guideHealth from '../../data/guide_health.json';
@@ -36,7 +36,9 @@ const INFO_SECTIONS = {
 
 const CATEGORIES = {
   emergency: guideEmergency,
-  buildings: getAllBuildings(),
+  // Main-campus buildings only (academic/hotel) — mirrors the Map screen. Dormitories and
+  // generic entries stay resolvable via getBuildingByIdOrAlias but are not listed in the Guide.
+  buildings: getAllBuildings().filter(isMainCampusBuilding),
   checklist: guideChecklist,
   offices: guideOffices,
   contacts: guideContacts,

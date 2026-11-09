@@ -111,4 +111,24 @@ describe('getCampusEvents — offline fallback', () => {
 
     await expect(getCampusEvents()).rejects.toBeDefined();
   });
+
+  it('propagates a PostgREST/SQLSTATE-coded error', async () => {
+    supabase.from.mockReturnValue(
+      mockQuery({ data: null, error: { code: '42501', message: 'new row violates row-level security policy' } })
+    );
+
+    await expect(getCampusEvents()).rejects.toBeDefined();
+  });
+
+  // Regression for the offline-first inversion bug: an opaque/uncoded fetch error
+  // (how supabase-js surfaces a real network failure) must fall back, NOT throw.
+  it('falls back on an opaque/uncoded error (real offline default), does not throw', async () => {
+    supabase.from.mockReturnValue(
+      mockQuery({ data: null, error: { message: 'Failed to fetch' } })
+    );
+
+    const { data, isOffline } = await getCampusEvents();
+    expect(isOffline).toBe(true);
+    expect(Array.isArray(data)).toBe(true);
+  });
 });
