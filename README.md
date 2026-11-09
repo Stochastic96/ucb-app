@@ -1,6 +1,6 @@
 # UCB Navigator
 
-An Expo 54 / React Native app for international students at **Hochschule Trier** (Umwelt-Campus Birkenfeld, Germany). It integrates with **Stud.IP** (the university LMS, via its JSON:API) and with **Supabase** for admin-managed content (read-only). Every remote-backed feature has a bundled JSON fallback in `data/`, so the app is fully usable offline.
+An Expo 54 / React Native app for international students at **Hochschule Trier** (Umwelt-Campus Birkenfeld, Germany). It integrates with **Stud.IP** (the university LMS, via its JSON:API). All campus content ships inside the app as JSON in `data/`, and personal Stud.IP data is cached on the device, so the app is fully usable offline. It has no backend of its own.
 
 > The app slug is `ucb-navigator` (historical name); the actual university is Hochschule Trier — not UC Berkeley.
 
@@ -10,7 +10,7 @@ An Expo 54 / React Native app for international students at **Hochschule Trier**
 
 Other privacy properties:
 - Credentials are stored in `expo-secure-store` (device-only; never synced to iCloud), never in code or config — the login screen ships empty.
-- The Supabase key is the public **anon/publishable** key (read-only via RLS), not a personal credential.
+- The app talks to no server other than the university's own Stud.IP API.
 - Custom fonts are **bundled** (not fetched from Google Fonts at runtime) to avoid transmitting the user's IP — a deliberate GDPR choice.
 
 ## Features
@@ -27,7 +27,7 @@ Other privacy properties:
 - **Campus Radar** — opt-in, serverless Bluetooth-mesh presence + chat for meeting nearby students (no server, no accounts, nothing linked to Stud.IP; ghost mode on by default)
 - **Fact of the Day** — daily sustainability trivia (3 reveals per calendar day)
 - **Biometric Lock** — optional fingerprint/face unlock on app resume
-- **Light / Dark / System theme** and **English / German** — switchable in Settings (soft remount, no restart)
+- **Light / Dark / System theme** — switchable in Settings. The UI is English only; the Impressum and Datenschutzerklärung are in German, as German law requires
 - **First-run onboarding** + a post-login "Getting started" checklist
 
 ## Getting Started
@@ -47,8 +47,6 @@ Other privacy properties:
 2. Create `.env` in the project root (see [CLAUDE.md](CLAUDE.md) for details):
    ```
    EXPO_PUBLIC_STUDIP_BASE_URL=https://studip.hochschule-trier.de/jsonapi.php/v1
-   EXPO_PUBLIC_SUPABASE_URL=<your-supabase-url>
-   EXPO_PUBLIC_SUPABASE_KEY=<your-supabase-anon-key>
    ```
 
 3. Start development:
@@ -87,11 +85,11 @@ eas build --platform android --profile production   # APK, autoIncrement
 
 ## Development
 
-For complete architecture, patterns, and pitfalls, see **[CLAUDE.md](CLAUDE.md)** — it covers auth/session flow, the single Zustand store, navigation structure, the Stud.IP/Supabase/caching data layer, theming/motion/i18n, Campus Radar internals, and common hazards.
+For complete architecture, patterns, and pitfalls, see **[CLAUDE.md](CLAUDE.md)** — it covers auth/session flow, the single Zustand store, navigation structure, the Stud.IP/caching data layer (including the JSON:API pagination and field-name rules), theming/motion/i18n, Campus Radar internals, and common hazards.
 
 **Key conventions**:
 - Single Zustand store (`store/useStore.js`); one in-flight bootstrap via `_inflightBootstrap`.
-- Offline-first content: Supabase → AsyncStorage cache → bundled JSON in `data/`.
+- Offline-first: campus content is bundled in `data/`; Stud.IP reads fall back to the AsyncStorage cache.
 - AsyncStorage keys come from `constants/storageKeys.js`; secure-store keys from `constants/secureKeys.js` — never raw string literals.
 - All logging goes through `services/logger.js` (device-local, queryable) — never raw `console.log`.
 - Deferred notification side-effects go through `services/offlineQueue.js`.
@@ -102,7 +100,7 @@ For complete architecture, patterns, and pitfalls, see **[CLAUDE.md](CLAUDE.md)*
 ```
 App.js         # Root: providers, navigation, app state, biometric lock, notifications
 components/     # Reusable UI (cards, rows, modals, loaders, sidebar, …)
-constants/      # Colors/tokens, config, storage & secure key constants, EN/DE translations
+constants/      # Colors/tokens, config, storage & secure key constants, English strings
 data/           # Bundled JSON fallbacks (buildings, guide content, events, waste lists, …)
 navigation/     # Navigation stacks (RootNavigator, MainTabs, ToolsStack, …)
 screens/        # Feature screens (home, timetable, events, courses, guide, waste, campus, …)
