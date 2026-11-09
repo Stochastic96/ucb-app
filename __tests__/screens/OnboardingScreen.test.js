@@ -21,16 +21,16 @@ const renderScreen = () =>
 describe('OnboardingScreen (first run)', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
-    useStore.setState({ onboarded: false, language: 'en' });
+    useStore.setState({ onboarded: false });
     await AsyncStorage.removeItem(STORAGE_KEYS.ONBOARDED);
   });
 
-  it('renders the welcome slide with the language choice and unofficial disclaimer', () => {
-    const { getByText } = renderScreen();
+  it('renders the welcome slide with the unofficial disclaimer', () => {
+    const { getByText, queryByText } = renderScreen();
     expect(getByText('UCB Navigator')).toBeTruthy();
-    expect(getByText('English')).toBeTruthy();
-    expect(getByText('Deutsch')).toBeTruthy();
     expect(getByText(/Unofficial student project/)).toBeTruthy();
+    // The app is English-only — the EN/DE chooser must be gone from slide 1.
+    expect(queryByText('Deutsch')).toBeNull();
   });
 
   it('renders all four slides including the trust promises', () => {

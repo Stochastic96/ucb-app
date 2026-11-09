@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, Modal, TextInput, TouchableOpacity, FlatList } 
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, useThemedStyles } from '../theme/ThemeProvider';
 import { useTranslation } from '../services/i18n';
-import useStore from '../store/useStore';
 import { LANGUAGES, MAX_LANGS } from '../services/campusProfile';
 
 // Multi-select language picker (up to MAX_LANGS). Selected languages travel on
@@ -12,7 +11,6 @@ export default function LanguagePickerModal({ visible, onClose, title, selectedI
   const t = useTranslation();
   const c = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const language = useStore((s) => s.language);
   const [query, setQuery] = useState('');
 
   const items = useMemo(() => {
@@ -63,7 +61,7 @@ export default function LanguagePickerModal({ visible, onClose, title, selectedI
               <TouchableOpacity style={styles.row} onPress={() => toggle(item.id)} activeOpacity={0.7}>
                 <Text style={styles.code}>{item.code.toUpperCase()}</Text>
                 <Text style={[styles.rowText, active && styles.rowTextActive]}>
-                  {language === 'de' ? item.de : item.en}
+                  {item.en}
                 </Text>
                 <Ionicons
                   name={active ? 'checkbox' : 'square-outline'}

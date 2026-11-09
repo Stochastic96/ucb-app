@@ -85,7 +85,6 @@ export default function HomeScreen({ navigation }) {
   const openSidebar = useStore((s) => s.openSidebar);
   const goingEventIds = useStore((s) => s.goingEventIds);
   const goingSportIds = useStore((s) => s.goingSportIds);
-  const language = useStore((s) => s.language);
   const setGoingEventIds = useStore((s) => s.setGoingEventIds);
   const setGoingSportIds = useStore((s) => s.setGoingSportIds);
   const [loading, setLoading] = useState(
@@ -211,7 +210,7 @@ export default function HomeScreen({ navigation }) {
   const upcomingCampusEvents = useMemo(() => getUpcomingCampusEvents(campusEvents, 3), [campusEvents]);
   const todaySports = useMemo(() => getSportsForDate(sportsSchedule), [sportsSchedule]);
   const dailyFact = useMemo(() => getDailyFact(), []);
-  const dailyFactCopy = getFactCopy(dailyFact, language);
+  const dailyFactCopy = getFactCopy(dailyFact, 'en');
   const dailyFactColor = FACT_CATEGORY_COLORS[dailyFact.category] ?? c.primary;
   const campusPreview = todayCampusEvents.length > 0 ? todayCampusEvents.slice(0, 3) : upcomingCampusEvents;
   const hasTodayHighlights = todayCampusEvents.length > 0 || todaySports.length > 0;

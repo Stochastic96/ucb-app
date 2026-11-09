@@ -21,7 +21,6 @@ export const NON_CACHE_KEYS = new Set([
   STORAGE_KEYS.ONBOARDED,          // first-run onboarding completion — must survive cache clear
   STORAGE_KEYS.FIRST_STEPS,        // "Getting started" checklist progress — user-owned
   STORAGE_KEYS.LOGS,               // centralized diagnostic logs — must survive cache clear to enable log tracking
-  STORAGE_KEYS.LANGUAGE,           // EN/DE UI language preference — must survive cache clear
 ]);
 
 export async function setCache(key, data) {

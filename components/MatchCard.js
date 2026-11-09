@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, useThemedStyles } from '../theme/ThemeProvider';
 import { useTranslation } from '../services/i18n';
-import useStore from '../store/useStore';
 import { COURSE_COLORS, withAlpha } from '../constants/colors';
 import { getProgramLabel } from '../services/campusPrograms';
 
@@ -18,13 +17,12 @@ export default function MatchCard({ peer, onPress, onWave, waved }) {
   const c = useTheme();
   const t = useTranslation();
   const styles = useThemedStyles(makeStyles);
-  const language = useStore((s) => s.language);
   const color = avatarColor(peer.fingerprint);
   // A peer-shared real name (received encrypted, signature-checked) becomes the
   // display name; the self-chosen nick stays visible so identity is continuous.
   const displayName = peer.realName || peer.nick;
   const initial = (displayName || '?').trim().charAt(0).toUpperCase();
-  const programLabel = peer.programId ? getProgramLabel(peer.programId, language) : '';
+  const programLabel = peer.programId ? getProgramLabel(peer.programId) : '';
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.8}>

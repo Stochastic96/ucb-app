@@ -40,7 +40,6 @@ export default function RadarScreen({ navigation }) {
   const radarUnread = useStore((s) => s.radarUnread);
   const chatThreads = useStore((s) => s.chatThreads);
 
-  const language = useStore((s) => s.language);
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -138,7 +137,7 @@ export default function RadarScreen({ navigation }) {
         if (filter === 'semester' && !p.sameSemester) return false;
         if (filter === 'tandem' && !p.tandem) return false;
         if (!q) return true;
-        const programLabel = p.programId ? getProgramLabel(p.programId, language).toLowerCase() : '';
+        const programLabel = p.programId ? getProgramLabel(p.programId).toLowerCase() : '';
         return (
           p.nick.toLowerCase().includes(q) ||
           (p.status ?? '').toLowerCase().includes(q) ||
@@ -147,7 +146,7 @@ export default function RadarScreen({ navigation }) {
         );
       })
       .sort((a, b) => b.score - a.score || b.lastSeen - a.lastSeen);
-  }, [radarPeers, query, filter, language]);
+  }, [radarPeers, query, filter]);
 
   const openThread = (threadId, title) => navigation.navigate('CampusChat', { threadId, title });
 

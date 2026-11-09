@@ -1,32 +1,19 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { STORAGE_KEYS } from '../constants/storageKeys';
 import en from '../constants/translations/en';
-import de from '../constants/translations/de';
 
-const STRINGS = { en, de };
-let _language = 'en';
-
-export async function initLanguage() {
-  try {
-    const lang = await AsyncStorage.getItem(STORAGE_KEYS.LANGUAGE);
-    if (lang === 'de' || lang === 'en') _language = lang;
-  } catch {}
-}
-
-export function getLanguage() {
-  return _language;
-}
-
-export async function saveLanguage(lang) {
-  _language = lang;
-  try {
-    await AsyncStorage.setItem(STORAGE_KEYS.LANGUAGE, lang);
-  } catch {}
-}
+// The app ships in English only. The EN/DE toggle and constants/translations/de.js
+// were removed on 2026-11-09: the German table had drifted out of sync with the
+// English one, and a half-translated UI reads worse than a consistent English one.
+//
+// This is NOT about the legal screens: Impressum and Datenschutzerklärung are German
+// by law (§ 5 DDG, Art. 13 DSGVO) and stay German, as German-language screens rather
+// than translations of the English ones.
+//
+// t() is kept as the single lookup point so the string table stays out of the
+// components, and so a second language can be reintroduced by adding a table here
+// rather than by touching every screen.
 
 export function t(key, params) {
-  const strings = STRINGS[_language] ?? STRINGS.en;
-  let str = strings[key] ?? STRINGS.en[key] ?? key;
+  let str = en[key] ?? key;
   if (params) {
     Object.entries(params).forEach(([k, v]) => {
       str = str.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), String(v ?? ''));
@@ -35,8 +22,7 @@ export function t(key, params) {
   return str;
 }
 
-// Hook for use in functional components — returns the t() function.
-// Language is module-level and fixed at startup (hard restart on change).
+// Hook form, so components do not import the bare function.
 export function useTranslation() {
   return t;
 }

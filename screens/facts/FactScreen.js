@@ -5,7 +5,6 @@ import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from '@react-navigation/native';
-import useStore from '../../store/useStore';
 import { FACT_CATEGORY_COLORS } from '../../constants/colors';
 import { useTheme, useThemedStyles } from '../../theme/ThemeProvider';
 import useReducedMotion from '../../hooks/useReducedMotion';
@@ -37,7 +36,6 @@ export default function FactScreen() {
   const c = useTheme();
   const styles = useThemedStyles(makeStyles);
   const reducedMotion = useReducedMotion();
-  const lang = useStore((s) => s.language);
 
   const [factState, setFactState] = useState(null);
   const [currentFact, setCurrentFact] = useState(() => getDailyFact());
@@ -89,7 +87,7 @@ export default function FactScreen() {
   const locked = remaining <= 0;
   const category = currentFact.category;
   const accent = FACT_CATEGORY_COLORS[category] ?? FACT_CATEGORY_COLORS.nature;
-  const copy = getFactCopy(currentFact, lang);
+  const copy = getFactCopy(currentFact);
 
   const cardStyle = {
     opacity: anim,

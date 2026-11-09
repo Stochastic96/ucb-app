@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useTranslation, saveLanguage } from '../../services/i18n';
+import { useTranslation } from '../../services/i18n';
 import { useTheme, useThemedStyles } from '../../theme/ThemeProvider';
 import { useMotion } from '../../theme/MotionProvider';
 import { withAlpha } from '../../constants/colors';
@@ -20,7 +20,7 @@ import useStore from '../../store/useStore';
 // before sign-up, skippable at any point; the deeper "discover every tool"
 // job is done AFTER login by the Getting-started checklist on Home — this flow
 // only has to earn trust and orient. Zero data is collected here (or anywhere):
-// the only thing persisted is the local "seen it" flag and the language choice.
+// the only thing persisted is the local "seen it" flag.
 const SLIDES = ['welcome', 'inside', 'trust', 'ready'];
 
 export default function OnboardingScreen({ navigation }) {
@@ -29,8 +29,6 @@ export default function OnboardingScreen({ navigation }) {
   const styles = useThemedStyles(makeStyles);
   const { shouldAnimate } = useMotion();
   const { width } = useWindowDimensions();
-  const language = useStore((s) => s.language);
-  const setLanguage = useStore((s) => s.setLanguage);
   const setOnboarded = useStore((s) => s.setOnboarded);
 
   const listRef = useRef(null);
@@ -47,12 +45,6 @@ export default function OnboardingScreen({ navigation }) {
   const next = () => {
     if (isLast) return finish();
     listRef.current?.scrollToIndex({ index: index + 1, animated: shouldAnimate });
-  };
-
-  const pickLanguage = async (lang) => {
-    if (lang === language) return;
-    await saveLanguage(lang);
-    setLanguage(lang); // soft remount re-reads every t() — we are on slide 1, so no position is lost
   };
 
   const InsideRow = ({ icon, titleKey, bodyKey }) => (
@@ -83,20 +75,6 @@ export default function OnboardingScreen({ navigation }) {
           </View>
           <Text style={styles.appName}>UCB Navigator</Text>
           <Text style={styles.tagline}>{t('onb_welcome_tagline')}</Text>
-          <View style={styles.langRow}>
-            {['en', 'de'].map((lang) => (
-              <TouchableOpacity
-                key={lang}
-                style={[styles.langBtn, language === lang && styles.langBtnActive]}
-                onPress={() => pickLanguage(lang)}
-                activeOpacity={0.85}
-              >
-                <Text style={[styles.langText, language === lang && styles.langTextActive]}>
-                  {lang === 'en' ? 'English' : 'Deutsch'}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
           <Text style={styles.disclaimer}>{t('onb_welcome_unofficial')}</Text>
         </View>
       )}
@@ -194,14 +172,6 @@ const makeStyles = (c) => StyleSheet.create({
   },
   appName: { ...c.type.display, color: c.text, textAlign: 'center' },
   tagline: { ...c.type.body, color: c.textSecondary, textAlign: 'center', marginTop: 8, lineHeight: 22 },
-  langRow: { flexDirection: 'row', gap: 10, marginTop: 26 },
-  langBtn: {
-    paddingHorizontal: 22, height: 44, borderRadius: 999, borderWidth: 1, borderColor: c.border,
-    backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center',
-  },
-  langBtnActive: { backgroundColor: c.primary, borderColor: c.primary },
-  langText: { ...c.type.bodySm, fontFamily: c.fonts.bodySemiBold, color: c.textSecondary },
-  langTextActive: { color: c.onPrimary },
   disclaimer: { ...c.type.caption, color: c.textFaint, textAlign: 'center', marginTop: 26, paddingHorizontal: 12 },
   slideTitle: { ...c.type.titleLg, color: c.text },
   slideSub: { ...c.type.bodySm, color: c.textSecondary, marginTop: 6, marginBottom: 20, lineHeight: 20 },

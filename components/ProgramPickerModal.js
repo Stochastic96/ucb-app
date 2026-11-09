@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, Modal, TextInput, TouchableOpacity, SectionList
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, useThemedStyles } from '../theme/ThemeProvider';
 import { useTranslation } from '../services/i18n';
-import useStore from '../store/useStore';
 import { searchPrograms, groupProgramsByLevel } from '../services/campusPrograms';
 
 // Full-screen searchable picker for the UCB degree program. The chosen program
@@ -13,7 +12,6 @@ export default function ProgramPickerModal({ visible, onClose, selectedId, onSel
   const t = useTranslation();
   const c = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const language = useStore((s) => s.language);
   const [query, setQuery] = useState('');
 
   const sections = useMemo(
@@ -65,7 +63,7 @@ export default function ProgramPickerModal({ visible, onClose, selectedId, onSel
           renderItem={({ item }) => (
             <TouchableOpacity style={styles.row} onPress={() => pick(item.id)} activeOpacity={0.7}>
               <View style={styles.rowBody}>
-                <Text style={styles.rowText}>{language === 'de' ? item.de : item.en}</Text>
+                <Text style={styles.rowText}>{item.en}</Text>
                 {!!item.degree && <Text style={styles.degree}>{item.degree}</Text>}
               </View>
               {selectedId === item.id && <Ionicons name="checkmark" size={20} color={c.primary} />}

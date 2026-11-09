@@ -27,7 +27,6 @@ export default function ProfileEditScreen({ navigation }) {
   const t = useTranslation();
   const c = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const language = useStore((s) => s.language);
   const campusProfile = useStore((s) => s.campusProfile);
   const setCampusProfile = useStore((s) => s.setCampusProfile);
 
@@ -51,7 +50,7 @@ export default function ProfileEditScreen({ navigation }) {
   const toggleOpenTo = (key) =>
     setOpenTo((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
 
-  const langNames = (ids) => ids.map((id) => getLanguageLabel(id, language)).join(', ');
+  const langNames = (ids) => ids.map((id) => getLanguageLabel(id)).join(', ');
 
   const toggleInterest = (tag) => {
     const n = normalizeTag(tag);
@@ -138,7 +137,7 @@ export default function ProfileEditScreen({ navigation }) {
         <TouchableOpacity style={styles.pickerField} onPress={() => setProgramOpen(true)} activeOpacity={0.7}>
           <View style={styles.flex}>
             <Text style={programId ? styles.pickerValue : styles.pickerPlaceholder} numberOfLines={2}>
-              {programId ? getProgramLabel(programId, language) : t('campus_program_ph')}
+              {programId ? getProgramLabel(programId) : t('campus_program_ph')}
             </Text>
             {!!programId && !!getProgramDegree(programId) && (
               <Text style={styles.pickerCaption}>{getProgramDegree(programId)}</Text>

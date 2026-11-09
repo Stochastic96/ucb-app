@@ -13,7 +13,6 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from '../../services/i18n';
 import { useTheme, useThemedStyles } from '../../theme/ThemeProvider';
-import useStore from '../../store/useStore';
 import useReducedMotion from '../../hooks/useReducedMotion';
 import SearchBar from '../../components/SearchBar';
 import {
@@ -32,11 +31,15 @@ import {
 // browsable bin tiles. No camera/scanner — just authoritative text search.
 // ─────────────────────────────────────────────────────────────────────────
 
+// The UI is English-only (see services/i18n.js), but data/waste_items.json stays
+// bilingual so a student typing a German word still finds the right bin. This is the
+// one place to change if a second UI language returns.
+const COPY_LANG = 'en';
+
 export default function WasteGuideScreen() {
   const t = useTranslation();
   const c = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const language = useStore((s) => s.language);
   const reducedMotion = useReducedMotion();
 
   const [query, setQuery] = useState('');
@@ -62,9 +65,9 @@ export default function WasteGuideScreen() {
   };
 
   const renderResult = ({ item }) => {
-    const copy = getWasteItemCopy(item, language);
+    const copy = getWasteItemCopy(item, COPY_LANG);
     const bin = getBinById(item.bin);
-    const binCopy = getBinCopy(bin, language);
+    const binCopy = getBinCopy(bin, COPY_LANG);
     return (
       <TouchableOpacity
         style={styles.resultRow}
@@ -79,7 +82,7 @@ export default function WasteGuideScreen() {
           {item.variants ? (
             <Text style={styles.resultBinLabel} numberOfLines={1}>
               {item.variants
-                .map((v) => getBinCopy(getBinById(v.bin), language).name)
+                .map((v) => getBinCopy(getBinById(v.bin), COPY_LANG).name)
                 .join(' / ')}
             </Text>
           ) : (
@@ -110,7 +113,7 @@ export default function WasteGuideScreen() {
           <Text style={styles.sectionLabel}>{t('waste_bins_title')}</Text>
           <View style={styles.tilesGrid}>
             {getAllBins().map((bin) => {
-              const binCopy = getBinCopy(bin, language);
+              const binCopy = getBinCopy(bin, COPY_LANG);
               return (
                 <TouchableOpacity
                   key={bin.id}
@@ -158,9 +161,9 @@ export default function WasteGuideScreen() {
       >
         {selectedItem && (() => {
           const item = selectedItem;
-          const copy = getWasteItemCopy(item, language);
+          const copy = getWasteItemCopy(item, COPY_LANG);
           const bin = getBinById(item.bin);
-          const binCopy = getBinCopy(bin, language);
+          const binCopy = getBinCopy(bin, COPY_LANG);
           const on = bin.onColor;
           return (
             <View style={[styles.answerBackdrop, { backgroundColor: bin.color }]}>
@@ -195,10 +198,10 @@ export default function WasteGuideScreen() {
                         return (
                           <View key={index} style={[styles.variantCard, { backgroundColor: vBin.color }]}>
                             <Text style={[styles.variantLabel, { color: vBin.onColor }]}>
-                              {getVariantLabel(variant, language)}
+                              {getVariantLabel(variant, COPY_LANG)}
                             </Text>
                             <Text style={[styles.variantBin, { color: vBin.onColor }]}>
-                              {getBinCopy(vBin, language).name}
+                              {getBinCopy(vBin, COPY_LANG).name}
                             </Text>
                           </View>
                         );
@@ -249,7 +252,7 @@ export default function WasteGuideScreen() {
       >
         {selectedBin && (() => {
           const bin = selectedBin;
-          const binCopy = getBinCopy(bin, language);
+          const binCopy = getBinCopy(bin, COPY_LANG);
           return (
             <View style={styles.sheetBackdrop}>
               <TouchableOpacity

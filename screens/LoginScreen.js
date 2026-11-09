@@ -19,7 +19,7 @@ import { normalizeProfile } from '../services/profile';
 import { bootstrapSessionData } from '../services/bootstrap';
 import { clearAllCache } from '../services/cache';
 import * as Haptics from 'expo-haptics';
-import { useTranslation, saveLanguage } from '../services/i18n';
+import { useTranslation } from '../services/i18n';
 import { useTheme, useThemedStyles } from '../theme/ThemeProvider';
 
 const MAX_ATTEMPTS = 3;
@@ -40,15 +40,6 @@ export default function LoginScreen() {
   const tickRef = useRef(null);
   const setUser = useStore((s) => s.setUser);
   const setOffline = useStore((s) => s.setOffline);
-  // Subscribe to language so toggling re-renders the screen (useTranslation is not reactive)
-  const language = useStore((s) => s.language);
-
-  const switchLanguage = async (lang) => {
-    if (lang === language) return;
-    await saveLanguage(lang);
-    useStore.getState().setLanguage(lang);
-  };
-
   // Countdown ticker while locked out
   useEffect(() => {
     if (!lockoutEnd) return;
@@ -160,27 +151,6 @@ export default function LoginScreen() {
           <Text style={styles.subtitle}>Umwelt-Campus Birkenfeld</Text>
         </View>
 
-        <View style={styles.langToggle}>
-          <TouchableOpacity
-            style={[styles.langBtn, language === 'en' && styles.langBtnActive]}
-            onPress={() => switchLanguage('en')}
-            accessibilityRole="button"
-            accessibilityState={{ selected: language === 'en' }}
-            accessibilityLabel="English"
-          >
-            <Text style={[styles.langBtnText, language === 'en' && styles.langBtnTextActive]}>EN</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.langBtn, language === 'de' && styles.langBtnActive]}
-            onPress={() => switchLanguage('de')}
-            accessibilityRole="button"
-            accessibilityState={{ selected: language === 'de' }}
-            accessibilityLabel="Deutsch"
-          >
-            <Text style={[styles.langBtnText, language === 'de' && styles.langBtnTextActive]}>DE</Text>
-          </TouchableOpacity>
-        </View>
-
         <Text style={styles.inputLabel} nativeID="usernameLabel">{t('login_username_label')}</Text>
         <TextInput
           style={styles.input}
@@ -271,32 +241,6 @@ const makeStyles = (c) => StyleSheet.create({
   logoContainer: {
     alignItems: 'center',
     marginBottom: 24,
-  },
-  langToggle: {
-    flexDirection: 'row',
-    alignSelf: 'center',
-    gap: 8,
-    marginBottom: 28,
-  },
-  langBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 18,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: c.border,
-    backgroundColor: c.surfaceAlt,
-  },
-  langBtnActive: {
-    borderColor: c.primary,
-    backgroundColor: c.primary + '15',
-  },
-  langBtnText: {
-    ...c.type.label,
-    fontSize: 14,
-    color: c.textMuted,
-  },
-  langBtnTextActive: {
-    color: c.primary,
   },
   logoText: {
     // one-off display numeral (escape hatch — no preset for hero sizes)

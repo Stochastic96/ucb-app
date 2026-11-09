@@ -9,7 +9,7 @@ import { clearAllCache } from '../../services/cache';
 import { logout } from '../../services/auth';
 import useStore from '../../store/useStore';
 import { useNavigation } from '@react-navigation/native';
-import { getLanguage, saveLanguage, useTranslation } from '../../services/i18n';
+import { useTranslation } from '../../services/i18n';
 import { SECURE_KEYS } from '../../constants/secureKeys';
 import { STORAGE_KEYS } from '../../constants/storageKeys';
 import { resetIdentity } from '../../services/campusIdentity';
@@ -31,12 +31,9 @@ export default function SettingsScreen() {
   const navigation = useNavigation();
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
-  const [showLangConfirm, setShowLangConfirm] = useState(false);
-  const [pendingLang, setPendingLang] = useState(null);
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMsg, setSnackbarMsg] = useState('');
   const [hasBiometrics, setHasBiometrics] = useState(false);
-  const currentLang = getLanguage();
 
   useEffect(() => {
     (async () => {
@@ -90,20 +87,6 @@ export default function SettingsScreen() {
     persistSettings({ biometricLockEnabled: val });
   };
 
-  const handleLanguagePress = (lang) => {
-    if (lang === currentLang) return;
-    setPendingLang(lang);
-    setShowLangConfirm(true);
-  };
-
-  const handleLangConfirm = async () => {
-    setShowLangConfirm(false);
-    await saveLanguage(pendingLang);
-    // Soft remount: updating the store language re-keys the app tree in App.js
-    // so every screen re-reads translations immediately — no app restart.
-    useStore.getState().setLanguage(pendingLang);
-  };
-
   const handleClearCache = async () => {
     setShowClearConfirm(false);
     try {
@@ -133,33 +116,6 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={styles.container}>
-      {/* Language Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('settings_section_language')}</Text>
-        <View style={[styles.settingRow, { borderBottomWidth: 0, flexDirection: 'column', alignItems: 'flex-start', gap: 10 }]}>
-          <Text style={styles.settingLabel}>{t('settings_language_label')}</Text>
-          <View style={styles.langRow}>
-            <TouchableOpacity
-              style={[styles.langBtn, currentLang === 'en' && styles.langBtnActive]}
-              onPress={() => handleLanguagePress('en')}
-              activeOpacity={0.75}
-            >
-              <Text style={[styles.langBtnText, currentLang === 'en' && styles.langBtnTextActive]}>EN</Text>
-              <Text style={[styles.langBtnSub, currentLang === 'en' && styles.langBtnTextActive]}>English</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.langBtn, currentLang === 'de' && styles.langBtnActive]}
-              onPress={() => handleLanguagePress('de')}
-              activeOpacity={0.75}
-            >
-              <Text style={[styles.langBtnText, currentLang === 'de' && styles.langBtnTextActive]}>DE</Text>
-              <Text style={[styles.langBtnSub, currentLang === 'de' && styles.langBtnTextActive]}>Deutsch</Text>
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.langNote}>{t('settings_language_restart_note')}</Text>
-        </View>
-      </View>
-
       {/* Appearance Section */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{t('settings_section_appearance')}</Text>
@@ -306,17 +262,6 @@ export default function SettingsScreen() {
         </View>
       </View>
 
-      {/* Language switch confirm dialog */}
-      <Dialog visible={showLangConfirm} onDismiss={() => setShowLangConfirm(false)}>
-        <Dialog.Title>{t('settings_lang_confirm_title')}</Dialog.Title>
-        <Dialog.Content>
-          <Text style={{ color: c.text }}>{t('settings_lang_confirm_msg', { language: pendingLang === 'de' ? 'Deutsch' : 'English' })}</Text>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button onPress={() => setShowLangConfirm(false)}>{t('common_cancel')}</Button>
-          <Button onPress={handleLangConfirm} textColor={c.primary}>{t('settings_lang_confirm_restart')}</Button>
-        </Dialog.Actions>
-      </Dialog>
 
       {/* Clear cache dialog */}
       <Dialog visible={showClearConfirm} onDismiss={() => setShowClearConfirm(false)}>

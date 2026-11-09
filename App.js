@@ -22,7 +22,6 @@ import { STORAGE_KEYS } from './constants/storageKeys';
 import { SECURE_KEYS } from './constants/secureKeys';
 import { bootstrapSessionData, hydrateStoreFromCache } from './services/bootstrap';
 import { clearCachedCredentials } from './services/api';
-import { initLanguage, getLanguage } from './services/i18n';
 import { initOfflineQueue } from './services/offlineQueue';
 import * as logger from './services/logger';
 
@@ -109,14 +108,12 @@ const ucbDarkTheme = {
 
 export default function App() {
   const { updateSettings, setUser } = useStore();
-  const language = useStore((s) => s.language);
   const isLoggedIn = useStore((s) => s.isLoggedIn);
   const bootstrapError = useStore((s) => s.bootstrapError);
   const themePreference = useStore((s) => s.settings?.themePreference ?? 'light');
   const systemScheme = useColorScheme();
   const resolvedMode = resolveThemeMode(themePreference, systemScheme);
   const paperTheme = resolvedMode === 'dark' ? ucbDarkTheme : ucbTheme;
-  const [languageReady, setLanguageReady] = useState(false);
   const [onboardReady, setOnboardReady] = useState(false);
   const fontsReady = useAppFonts();
   const [isLocked, setIsLocked] = useState(false);
@@ -149,13 +146,6 @@ export default function App() {
   useEffect(() => {
     logger.initLogger().then(() => {
       logger.info('App', 'Application starting');
-    });
-    initLanguage().then(() => {
-      // Mirror the persisted language into the store so a later change can
-      // trigger a soft remount (see key={language} below).
-      useStore.getState().setLanguage(getLanguage());
-      setLanguageReady(true);
-      logger.info('App', 'Language initialized', { language: getLanguage() });
     });
     // First-run flag decides whether RootNavigator opens with onboarding or
     // login — resolved before the navigator renders so nothing flashes.
@@ -280,14 +270,14 @@ export default function App() {
     }
   };
 
-  if (!languageReady || !fontsReady || !onboardReady) {
+  if (!fontsReady || !onboardReady) {
     return <SafeAreaProvider><View style={{ flex: 1, backgroundColor: '#ffffff' }} /></SafeAreaProvider>;
   }
 
   const displayError = initError || bootstrapError;
 
   return (
-    <GestureHandlerRootView key={language} style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       <ThemeProvider>
         <MotionProvider>
@@ -296,7 +286,7 @@ export default function App() {
           <NavContainer ref={navigationRef}>
           <RootNavigator />
           {/* Sidebar and modals inside NavigationContainer to access useNavigation() */}
-          <Sidebar key={`sidebar-${language}`} />
+          <Sidebar />
           {isLocked && (
             <BiometricLockScreen onUnlock={handleUnlock} />
           )}

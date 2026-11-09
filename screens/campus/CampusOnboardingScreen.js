@@ -42,7 +42,6 @@ export default function CampusOnboardingScreen({ navigation }) {
   const c = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { timing } = useMotion();
-  const language = useStore((s) => s.language);
   const campusProfile = useStore((s) => s.campusProfile);
   const setCampusProfile = useStore((s) => s.setCampusProfile);
 
@@ -122,7 +121,7 @@ export default function CampusOnboardingScreen({ navigation }) {
     );
   };
 
-  const langNames = (ids) => ids.map((id) => getLanguageLabel(id, language)).join(', ');
+  const langNames = (ids) => ids.map((id) => getLanguageLabel(id)).join(', ');
 
   const continueLabel =
     step === STEP_CONSENT ? t('campus_consent_accept') : step === STEP_VISIBILITY ? t('campus_onb_done') : t('campus_onb_continue');
@@ -205,7 +204,7 @@ export default function CampusOnboardingScreen({ navigation }) {
             <TouchableOpacity style={styles.pickerField} onPress={() => setProgramOpen(true)} activeOpacity={0.7}>
               <View style={styles.flex}>
                 <Text style={programId ? styles.pickerValue : styles.pickerPlaceholder} numberOfLines={2}>
-                  {programId ? getProgramLabel(programId, language) : t('campus_program_ph')}
+                  {programId ? getProgramLabel(programId) : t('campus_program_ph')}
                 </Text>
                 {!!programId && !!getProgramDegree(programId) && (
                   <Text style={styles.pickerCaption}>{getProgramDegree(programId)}</Text>
@@ -310,7 +309,7 @@ export default function CampusOnboardingScreen({ navigation }) {
           </View>
         );
     }
-  }, [step, styles, c, t, username, realName, origin, programId, semester, openTo, speak, learn, interests, language]);
+  }, [step, styles, c, t, username, realName, origin, programId, semester, openTo, speak, learn, interests]);
 
   const dots = [];
   for (let i = startStep; i < STEP_COUNT; i++) dots.push(i);

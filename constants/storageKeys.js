@@ -20,7 +20,10 @@ export const STORAGE_KEYS = {
   // Device-local diagnostic logs (services/logger.js). Survives clearAllCache but
   // MUST be erasable by "Delete all data" (Art. 17 DSGVO) — hence a real key, not a literal.
   LOGS: 'ucb_logs',
-  // Active UI language (EN/DE). A user preference: must survive clearAllCache and
-  // MUST be erasable by "Delete all data" (Art. 17 DSGVO) — hence a real key, not a literal.
+  // Legacy EN/DE language choice. Nothing writes this any more (the app is English
+  // only — see services/i18n.js), but it is still declared so "Delete all data"
+  // erases the value left behind on devices upgrading from an older build
+  // (Art. 17 DSGVO). It is deliberately NOT in NON_CACHE_KEYS, so a cache clear
+  // sweeps it too.
   LANGUAGE: 'ucb_language',
 };

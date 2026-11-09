@@ -149,7 +149,6 @@ export default {
   profile_last_updated: 'Last updated {{when}}',
 
   // --- Settings ---
-  settings_section_language: 'Language',
   settings_section_notifications: 'Notifications & Reminders',
   settings_notifications_title: 'Local Reminders',
   settings_notifications_desc: 'Get local alerts for events, deadlines, exams & sports you\'re attending',
@@ -171,11 +170,6 @@ export default {
   settings_section_about: 'About',
   settings_privacy_policy: 'Privacy Policy',
   settings_legal_notice: 'Legal Notice',
-  settings_language_label: 'App Language',
-  settings_language_restart_note: 'Language changes apply instantly.',
-  settings_lang_confirm_title: 'Switch language?',
-  settings_lang_confirm_msg: 'Switch the app language to {{language}}? Your data is not affected.',
-  settings_lang_confirm_restart: 'Switch',
   settings_lang_dev_note: 'Language applied.',
   settings_section_appearance: 'Appearance',
   settings_theme_label: 'Theme',

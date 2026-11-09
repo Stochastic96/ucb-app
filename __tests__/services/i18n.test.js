@@ -1,32 +1,49 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../../constants/storageKeys';
-import { initLanguage, getLanguage, saveLanguage, t } from '../../services/i18n';
+import * as i18n from '../../services/i18n';
+import en from '../../constants/translations/en';
 
-beforeEach(async () => {
-  await AsyncStorage.clear();
-});
-
-describe('i18n persistence', () => {
-  it('persists the language under STORAGE_KEYS.LANGUAGE (erasable + not a raw literal)', async () => {
-    await saveLanguage('de');
-    const stored = await AsyncStorage.getItem(STORAGE_KEYS.LANGUAGE);
-    expect(stored).toBe('de');
-    // The key must be part of the erasure set (Art. 17) — Object.values(STORAGE_KEYS)
-    expect(Object.values(STORAGE_KEYS)).toContain(STORAGE_KEYS.LANGUAGE);
+describe('English-only i18n', () => {
+  it('exposes no language switching API', () => {
+    // The EN/DE toggle was removed; a stray setter would mean a screen can still
+    // put the app into a language that has no string table.
+    expect(Object.keys(i18n).sort()).toStrictEqual(['t', 'useTranslation']);
   });
 
-  it('restores a persisted choice via initLanguage()', async () => {
+  it('resolves a key from the English table', () => {
+    const [key, value] = Object.entries(en)[0];
+    expect(i18n.t(key)).toBe(value);
+  });
+
+  it('falls back to the key itself when a string is missing', () => {
+    expect(i18n.t('__nonexistent_key__')).toBe('__nonexistent_key__');
+  });
+
+  it('interpolates {{param}} placeholders, including repeats', () => {
+    const key = Object.keys(en).find((k) => en[k].includes('{{'));
+    if (key) {
+      const param = /\{\{(\w+)\}\}/.exec(en[key])[1];
+      expect(i18n.t(key, { [param]: 'X' })).not.toContain('{{');
+    }
+    expect(i18n.t('__a_{{x}}_and_{{x}}__', { x: '1' })).toBe('__a_1_and_1__');
+  });
+
+  it('renders a missing param as an empty string rather than "undefined"', () => {
+    expect(i18n.t('__v_{{x}}__', { x: undefined })).toBe('__v___');
+  });
+
+  it('useTranslation returns t', () => {
+    expect(i18n.useTranslation()).toBe(i18n.t);
+  });
+});
+
+describe('legacy language key', () => {
+  it('is still declared, so "Delete all data" erases an upgraded install\'s value', async () => {
+    // An older build persisted a choice here. Nothing writes it now, but it must not
+    // outlive an erasure request (Art. 17).
     await AsyncStorage.setItem(STORAGE_KEYS.LANGUAGE, 'de');
-    await initLanguage();
-    expect(getLanguage()).toBe('de');
-    await saveLanguage('en'); // reset module state for other suites
-  });
-});
-
-describe('t()', () => {
-  it('interpolates {{param}} placeholders', () => {
-    // uses a real key that exists in both tables; falls back to key if absent
-    const out = t('__nonexistent_key__', { x: 1 });
-    expect(typeof out).toBe('string');
+    expect(Object.values(STORAGE_KEYS)).toContain(STORAGE_KEYS.LANGUAGE);
+    await AsyncStorage.multiRemove(Object.values(STORAGE_KEYS));
+    expect(await AsyncStorage.getItem(STORAGE_KEYS.LANGUAGE)).toBeNull();
   });
 });
