@@ -87,8 +87,16 @@ async function _runBootstrap(force) {
       : allEvents;
     store.setEvents(events);
 
-    const news = await fetchNews(userId, courses);
-    await syncUnreadNewsCount(news);
+    // News is the least-critical slice — a failure here must NOT discard the already-loaded
+    // courses/events or block dataReady from being set below. Declared outside the try so
+    // the return value below stays in scope even when the fetch throws.
+    let news = [];
+    try {
+      news = await fetchNews(userId, courses);
+      await syncUnreadNewsCount(news);
+    } catch (newsErr) {
+      logger.warn('Bootstrap', 'News fetch failed (non-fatal)', { error: newsErr?.message ?? newsErr });
+    }
 
     // Load persisted RSVP state once per bootstrap so every screen starts with it.
     // Non-critical: a failure here must not abort the bootstrap.
@@ -124,8 +132,10 @@ async function _runBootstrap(force) {
       message: error?.message ?? 'Unable to load your Stud.IP data.',
     };
     logger.error('Bootstrap', 'Failed', normalized);
-    // On a first-load failure, clear any partial state so the UI shows a clean error
-    if (!store.dataReady) {
+    // On a first-load failure, clear any partial state so the UI shows a clean error.
+    // Read through getState(): `store` is a snapshot taken before the fetches ran, so its
+    // dataReady would still say false even after a successful load set it to true.
+    if (!useStore.getState().dataReady) {
       store.setCourses([]);
       store.setEvents([]);
       store.setBootstrapError(normalized);
