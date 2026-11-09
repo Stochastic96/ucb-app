@@ -1,9 +1,11 @@
-import { getApiClient, classifyError } from './api';
+import { getApiClient, classifyError, getAllPages, studipId } from './api';
 import { getStaleCacheData, setCache } from './cache';
 import { concurrentSettled } from '../utils/concurrentMap';
 import useStore from '../store/useStore';
 import { syncUnreadNewsCount } from './newsState';
 import { toSeconds } from '../utils/datetime';
+import { toPlainText } from '../utils/text';
+import * as logger from './logger';
 
 const NEWS_CACHE_KEY = 'news';
 
@@ -24,35 +26,74 @@ function sortNewsItems(items) {
   });
 }
 
-function normalizeNewsItems(items = []) {
-  const seen = new Set();
+// How specific a feed is about an announcement. The course feed wins because it is the
+// only one that carries a course label and colour; the global feed is the vaguest.
+function sourceRank(item) {
+  const key = getSourceKey(item);
+  if (key.startsWith('course:')) return 0;
+  if (key === 'personal') return 1;
+  return 2;
+}
 
-  return sortNewsItems(items).reduce((merged, item) => {
+function normalizeNewsItems(items = []) {
+  const seenKeys = new Set();
+  const byNewsId = new Map();
+
+  sortNewsItems(items).forEach((item) => {
     const normalized = {
       ...item,
       sourceKey: getSourceKey(item),
       uniqueKey: getNewsIdentity(item),
     };
 
-    if (seen.has(normalized.uniqueKey)) return merged;
-    seen.add(normalized.uniqueKey);
-    merged.push(normalized);
-    return merged;
-  }, []);
+    if (seenKeys.has(normalized.uniqueKey)) return;
+    seenKeys.add(normalized.uniqueKey);
+
+    // One announcement reaches us from several feeds at once (own feed, course feed,
+    // global feed) with a different sourceKey each time. Keying only on
+    // `sourceKey:id` let it show up to three times and counted each copy towards the
+    // unread badge, so collapse on the Stud.IP news id and keep the most specific feed.
+    const key = normalized.id ?? normalized.uniqueKey;
+    const existing = byNewsId.get(key);
+    if (!existing || sourceRank(normalized) < sourceRank(existing)) {
+      byNewsId.set(key, normalized);
+    }
+  });
+
+  return sortNewsItems([...byNewsId.values()]);
 }
 
+// The news schema exposes title/content/publication-start/mkdate. `topic`, `body` and
+// `date` are kept as fallbacks for older installs — reading `body` alone meant every
+// announcement arrived with an empty body. Content is HTML, so it is flattened here
+// once, which also keeps the NewsFeed search from matching tag names.
 function mapNewsItem(raw, source, sourceKey, courseColor) {
   const attrs = raw.attributes ?? {};
   return {
     id: raw.id,
-    title: attrs.topic ?? attrs.title ?? 'Announcement',
-    body: attrs.body ?? '',
-    date: attrs.date ?? attrs.mkdate ?? null,
+    title: attrs.title ?? attrs.topic ?? 'Announcement',
+    body: toPlainText(attrs.content ?? attrs.body ?? ''),
+    date: attrs['publication-start'] ?? attrs.mkdate ?? attrs.date ?? null,
     source,
     sourceKey,
     uniqueKey: `${sourceKey}:${raw.id}`,
     courseColor: courseColor ?? null,
   };
+}
+
+// GET /studip/news is the system-wide announcement feed. GET /news is the signed-in
+// user's OWN feed, which overlaps /users/{id}/news and the course feeds — it was the
+// main source of the duplicates. Kept only as a fallback for installs without the
+// /studip route.
+async function fetchGlobalNews(client) {
+  try {
+    return await getAllPages(client, '/studip/news');
+  } catch (err) {
+    logger.warn('News', '/studip/news unavailable, falling back to /news', {
+      type: classifyError(err).type,
+    });
+    return getAllPages(client, '/news');
+  }
 }
 
 export async function fetchNews(userId, courses = []) {
@@ -63,14 +104,14 @@ export async function fetchNews(userId, courses = []) {
 
     // Personal + global fire immediately (2 requests, not per-course)
     const [personalResult, globalResult] = await Promise.allSettled([
-      client.get(`/users/${userId}/news`),
-      client.get('/news'),
+      getAllPages(client, `/users/${studipId(userId)}/news`),
+      fetchGlobalNews(client),
     ]);
 
     // Course news: capped at 3 concurrent requests to avoid hammering Stud.IP
     const courseResults = await concurrentSettled(
       courses,
-      (c) => client.get(`/courses/${c.id}/news`),
+      (c) => getAllPages(client, `/courses/${studipId(c.id)}/news`),
       3
     );
 
@@ -91,7 +132,7 @@ export async function fetchNews(userId, courses = []) {
 
     sources.forEach(({ source, sourceKey, courseColor, result }) => {
       if (result.status === 'fulfilled') {
-        const payload = result.value?.data?.data ?? [];
+        const payload = result.value?.data ?? [];
         freshItems.push(
           ...payload.map((item) => mapNewsItem(item, source, sourceKey, courseColor))
         );
