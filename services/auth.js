@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { getApiClient, classifyError, setCachedCredentials, clearCachedCredentials } from './api';
-import { clearAllCache } from './cache';
+import { clearAllCache, getStaleCacheData } from './cache';
 import { normalizeProfile } from './profile';
 import { resetIdentity } from './campusIdentity';
 import { SESSION_MAX_AGE } from '../constants/config';
@@ -27,6 +27,8 @@ export async function checkExistingSession() {
   const createdAt = await SecureStore.getItemAsync(SECURE_KEYS.SESSION_CREATED);
   if (createdAt && Date.now() - Number(createdAt) > SESSION_MAX_AGE) {
     await _deleteCredentials();
+    // The cached courses/events/news belong to the session that just ended.
+    await clearAllCache();
     return { valid: false, user: null, error: { type: 'SESSION_EXPIRED', message: 'Your session has expired. Please log in again.' } };
   }
 
@@ -42,12 +44,13 @@ export async function checkExistingSession() {
     if (classified.type === 'AUTH_FAILED') {
       await _deleteCredentials();
       clearCachedCredentials();
+      // Same reasoning as above: credentials rejected means this cache is not ours.
+      await clearAllCache();
       return { valid: false, user: null, error: classified };
     }
     // Support offline session restoration: load cached profile from AsyncStorage if offline
     if (classified.type === 'NO_INTERNET' || classified.type === 'SERVER_DOWN') {
       try {
-        const { getStaleCacheData } = await import('./cache');
         const cachedProfile = await getStaleCacheData('profile');
         if (cachedProfile && cachedProfile.data) {
           return { valid: true, user: cachedProfile.data, error: null, isOffline: true };

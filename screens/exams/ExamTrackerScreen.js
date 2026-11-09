@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -17,14 +17,6 @@ import calendarData from '../../data/semester_calendar.json';
 import { useTranslation } from '../../services/i18n';
 
 const QIS_URL = 'https://qis.hochschule-trier.de/';
-
-function getCurrentSemesterCourses(courses) {
-  if (!courses.length) return [];
-  const counts = {};
-  courses.forEach((c) => { if (c.semester) counts[c.semester] = (counts[c.semester] || 0) + 1; });
-  const current = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
-  return current ? courses.filter((c) => c.semester === current) : courses.slice(0, 10);
-}
 
 function daysUntil(dateStr) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -59,7 +51,8 @@ export default function ExamTrackerScreen({ navigation }) {
     });
   }, []);
 
-  const semCourses = useMemo(() => getCurrentSemesterCourses(courses), [courses]);
+  // store.courses already holds only the current semester (services/courses.js).
+  const semCourses = courses;
 
   const regDeadline = calendarData.semesters
     .find((s) => s.id === calendarData.current)

@@ -17,6 +17,7 @@ import { createApiClient, classifyError, setCachedCredentials } from '../service
 import { saveCredentials } from '../services/auth';
 import { normalizeProfile } from '../services/profile';
 import { bootstrapSessionData } from '../services/bootstrap';
+import { clearAllCache } from '../services/cache';
 import * as Haptics from 'expo-haptics';
 import { useTranslation, saveLanguage } from '../services/i18n';
 import { useTheme, useThemedStyles } from '../theme/ThemeProvider';
@@ -85,6 +86,9 @@ export default function LoginScreen() {
       const client = createApiClient({ username: trimmedUsername, password });
       const response = await client.get('/users/me');
       const user = normalizeProfile(response.data.data);
+      // Credentials accepted: drop whatever the previous account left in the cache
+      // before bootstrap can read it (user-owned keys in NON_CACHE_KEYS survive).
+      await clearAllCache();
 
       // Cache in memory so bootstrap fetches can authenticate
       setCachedCredentials(trimmedUsername, password);

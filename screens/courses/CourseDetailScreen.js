@@ -6,34 +6,24 @@ import {
   ScrollView,
   FlatList,
   TouchableOpacity,
-  Linking,
 } from 'react-native';
 import { fetchCourseDetail, fetchCourseFiles, fetchCourseAnnouncements } from '../../services/courses';
 import SkeletonLoader from '../../components/SkeletonLoader';
 import { useTheme, useThemedStyles } from '../../theme/ThemeProvider';
 import { useTranslation } from '../../services/i18n';
+import { openExternalUrl } from '../../services/linking';
+import { toDate } from '../../utils/datetime';
+import { toPlainText } from '../../utils/text';
 
 const TAB_KEYS = ['course_tab_info', 'course_tab_files', 'course_tab_announcements'];
 
-function stripHtml(html) {
-  if (!html) return '';
-  return html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
-
-function formatDate(iso) {
-  if (!iso) return '';
-  return new Date(parseInt(iso, 10) * 1000 || iso).toLocaleDateString('en-DE', {
+// Stud.IP sends ISO 8601 ("2026-04-23T12:10:26+02:00"); older installs send unix
+// seconds. toMillis() handles both — the previous parseInt(iso, 10) * 1000 read "2026"
+// out of the ISO string and dated every announcement 1 Jan 1970.
+function formatDate(value) {
+  const date = toDate(value);
+  if (!date) return '';
+  return date.toLocaleDateString('en-DE', {
     day: 'numeric', month: 'short', year: 'numeric',
   });
 }
@@ -103,7 +93,7 @@ export default function CourseDetailScreen({ route }) {
 function InfoTab({ detail, t }) {
   const styles = useThemedStyles(makeStyles);
   const attrs = detail?.attributes ?? {};
-  const description = attrs.description ?? t('course_no_description');
+  const description = toPlainText(attrs.description) || t('course_no_description');
   return (
     <ScrollView contentContainerStyle={{ padding: 20 }}>
       <Text style={styles.sectionLabel}>{t('course_description')}</Text>
@@ -124,8 +114,12 @@ function FilesTab({ files, t }) {
       contentContainerStyle={{ padding: 16 }}
       renderItem={({ item }) => (
         <TouchableOpacity
-          style={styles.fileRow}
-          onPress={() => item.downloadUrl && /^https?:/i.test(item.downloadUrl) && Linking.openURL(item.downloadUrl).catch(() => {})}
+          style={[styles.fileRow, !item.downloadUrl && styles.fileRowDisabled]}
+          disabled={!item.downloadUrl}
+          onPress={() => openExternalUrl(item.downloadUrl)}
+          accessibilityRole="button"
+          accessibilityLabel={item.name}
+          accessibilityState={{ disabled: !item.downloadUrl }}
         >
           <Text style={styles.fileName} numberOfLines={1}>{item.name}</Text>
           <Text style={styles.fileSize}>{formatFileSize(item.size)}</Text>
@@ -149,7 +143,7 @@ function AnnouncementsTab({ items, t }) {
         <View style={styles.announceCard}>
           <Text style={styles.announceDate}>{formatDate(item.date)}</Text>
           <Text style={styles.announceTitle}>{item.title}</Text>
-          <Text style={styles.announceBody}>{stripHtml(item.body)}</Text>
+          <Text style={styles.announceBody}>{toPlainText(item.body)}</Text>
         </View>
       )}
     />
@@ -182,6 +176,7 @@ const makeStyles = (c) => StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: c.border,
   },
+  fileRowDisabled: { opacity: 0.5 },
   fileName: { ...c.type.bodySm, fontSize: 14, flex: 1, color: c.brandIcon },
   fileSize: { ...c.type.caption, color: c.textMuted, marginLeft: 8 },
   announceCard: {

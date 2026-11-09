@@ -1,6 +1,7 @@
 import useStore from '../store/useStore';
 import { fetchProfile } from './profile';
-import { fetchCourses } from './courses';
+import { fetchCourses, selectCurrentCourses, withLecturerNames } from './courses';
+import { getStaleCacheData } from './cache';
 import { fetchAllEvents } from './events';
 import { fetchNews } from './news';
 import { syncUnreadNewsCount } from './newsState';
@@ -151,21 +152,15 @@ async function _runBootstrap(force) {
 export async function hydrateStoreFromCache() {
   const store = useStore.getState();
   try {
-    const { getStaleCacheData } = await import('./cache');
-
-
-    // Load current semester
-    const sem = await getStaleCacheData('current_semester');
-    if (sem?.data) {
-      store.setCurrentSemester(sem.data);
-    }
-
-    // Load courses
+    // Same pipeline as a live fetch, just fed from the saved lists: pick the current
+    // semester, keep the courses that run in it, and show the lecturer names that are
+    // already saved (cacheOnly — a cold start must not wait on the network).
+    const semesters = await getStaleCacheData('semesters');
     const courses = await getStaleCacheData('courses');
     if (courses?.data) {
-      const { getCurrentSemesterCourses } = await import('./courses');
-      const semCourses = getCurrentSemesterCourses(courses.data);
-      store.setCourses(semCourses);
+      const { current, courses: semCourses } = selectCurrentCourses(courses.data, semesters?.data);
+      store.setCurrentSemester(current);
+      store.setCourses(await withLecturerNames(semCourses, { cacheOnly: true }));
     }
 
     // Load events

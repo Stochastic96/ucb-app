@@ -26,14 +26,6 @@ function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
-function getCurrentSemesterCourses(courses) {
-  if (!courses.length) return [];
-  const counts = {};
-  courses.forEach((c) => { if (c.semester) counts[c.semester] = (counts[c.semester] || 0) + 1; });
-  const current = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
-  return current ? courses.filter((c) => c.semester === current) : courses.slice(0, 15);
-}
-
 export default function AddDeadlineScreen({ navigation, route }) {
   const t = useTranslation();
   const c = useTheme();
@@ -67,7 +59,8 @@ export default function AddDeadlineScreen({ navigation, route }) {
     { key: 'personal',     labelKey: 'deadline_cat_personal',     color: PLANNER_CATEGORY_COLORS.personal[c.mode],     icon: 'person-outline' },
   ];
 
-  const semesterCourses = useMemo(() => getCurrentSemesterCourses(courses), [courses]);
+  // store.courses already holds only the current semester (services/courses.js).
+  const semesterCourses = courses;
 
   const academicMatches = useMemo(() => {
     if (!subjectFocused || category !== 'academic') return [];

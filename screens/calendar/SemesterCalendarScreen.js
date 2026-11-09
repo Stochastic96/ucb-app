@@ -54,14 +54,6 @@ function semesterProgress(sem) {
   return (now - start) / (end - start);
 }
 
-function getCurrentSemesterCourses(courses) {
-  if (!courses.length) return [];
-  const counts = {};
-  courses.forEach((c) => { if (c.semester) counts[c.semester] = (counts[c.semester] || 0) + 1; });
-  const current = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
-  return current ? courses.filter((c) => c.semester === current) : courses.slice(0, 10);
-}
-
 export default function SemesterCalendarScreen({ navigation }) {
   const t = useTranslation();
   const styles = useThemedStyles(makeStyles);
@@ -75,7 +67,8 @@ export default function SemesterCalendarScreen({ navigation }) {
   const progress = useMemo(() => semesterProgress(semester), [semester]);
   const progressPct = Math.round(progress * 100);
 
-  const semCourses = useMemo(() => getCurrentSemesterCourses(courses), [courses]);
+  // store.courses already holds only the current semester (services/courses.js).
+  const semCourses = courses;
 
   const upcoming = useMemo(() =>
     semester.events
