@@ -18,6 +18,9 @@ export function toPlainText(value) {
   if (typeof value !== 'string') return '';
   return value
     .replace(/\r\n?/g, '\n')
+    // HTML comments, including the <!--HTML--> marker Stud.IP puts in front of
+    // formatted content.
+    .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
     // Only strip things that look like tags: a bare "Gruppen < 30 und > 10" in a

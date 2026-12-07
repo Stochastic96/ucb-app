@@ -20,7 +20,7 @@ import useStore from './store/useStore';
 import { PRIMARY, DARK, FONTS } from './constants/colors';
 import { STORAGE_KEYS } from './constants/storageKeys';
 import { SECURE_KEYS } from './constants/secureKeys';
-import { bootstrapSessionData, hydrateStoreFromCache } from './services/bootstrap';
+import { bootstrapSessionData, hydrateStoreFromCache, refreshOnResume } from './services/bootstrap';
 import { clearCachedCredentials } from './services/api';
 import { initOfflineQueue } from './services/offlineQueue';
 import * as logger from './services/logger';
@@ -122,6 +122,8 @@ export default function App() {
   const appState = useRef(AppState.currentState);
   // Set when cold-start biometric gate is active — session restore runs after unlock
   const pendingSessionRestoreRef = useRef(false);
+  // Set when a resume refresh has to wait for the biometric unlock
+  const pendingResumeRefreshRef = useRef(false);
 
   const handleAppStateChange = (nextState) => {
     appState.current = nextState;
@@ -131,13 +133,17 @@ export default function App() {
       clearCachedCredentials();
     } else if (nextState === 'active') {
       const { settings, isLoggedIn } = useStore.getState();
+      const wasBackgrounded = backgroundedAt.current !== null;
       if (
         settings.biometricLockEnabled &&
         isLoggedIn &&
-        backgroundedAt.current !== null &&
+        wasBackgrounded &&
         Date.now() - backgroundedAt.current > LOCK_GRACE_MS
       ) {
         setIsLocked(true);
+        pendingResumeRefreshRef.current = true; // refresh once unlocked
+      } else if (wasBackgrounded) {
+        refreshOnResume();
       }
       backgroundedAt.current = null;
     }
@@ -173,6 +179,10 @@ export default function App() {
 
   const handleUnlock = useCallback(async () => {
     setIsLocked(false);
+    if (pendingResumeRefreshRef.current) {
+      pendingResumeRefreshRef.current = false;
+      refreshOnResume();
+    }
     if (pendingSessionRestoreRef.current) {
       pendingSessionRestoreRef.current = false;
       await checkExistingSession();

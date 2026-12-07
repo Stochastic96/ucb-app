@@ -1,5 +1,6 @@
-import { getApiClient, classifyError, getAllPages, studipId } from './api';
-import { getStaleCacheData, setCache } from './cache';
+import { getApiClient, classifyError, getAllPages, isStudipId, studipId } from './api';
+import { getStaleCacheData, getCache, setCache } from './cache';
+import { CACHE_TTL } from '../constants/config';
 import { concurrentSettled } from '../utils/concurrentMap';
 import useStore from '../store/useStore';
 import { syncUnreadNewsCount } from './newsState';
@@ -89,6 +90,9 @@ async function fetchGlobalNews(client) {
   try {
     return await getAllPages(client, '/studip/news');
   } catch (err) {
+    // Only a missing route means "older install". Retrying a 401 or an outage on
+    // /news would just send a second failed request.
+    if (err?.response?.status !== 404) throw err;
     logger.warn('News', '/studip/news unavailable, falling back to /news', {
       type: classifyError(err).type,
     });
@@ -96,92 +100,114 @@ async function fetchGlobalNews(client) {
   }
 }
 
-export async function fetchNews(userId, courses = []) {
-  const cachedNews = (await getStaleCacheData(NEWS_CACHE_KEY))?.data ?? useStore.getState().news;
+const SESSION_ERRORS = new Set(['AUTH_FAILED', 'NO_CREDENTIALS']);
 
-  try {
-    const client = await getApiClient();
+function buildSources(userId, courses) {
+  const list = Array.isArray(courses) ? courses : [];
+  return [
+    { source: 'Personal', sourceKey: 'personal', courseColor: null,
+      load: (client) => getAllPages(client, `/users/${studipId(userId)}/news`) },
+    { source: 'UCB Global', sourceKey: 'global', courseColor: null,
+      load: (client) => fetchGlobalNews(client) },
+    ...list.filter((c) => isStudipId(c?.id)).map((c) => ({
+      source: c.title || 'Course',
+      sourceKey: `course:${c.id}`,
+      courseColor: c.color ?? null,
+      load: (client) => getAllPages(client, `/courses/${studipId(c.id)}/news`),
+    })),
+  ];
+}
 
-    // Personal + global fire immediately (2 requests, not per-course)
-    const [personalResult, globalResult] = await Promise.allSettled([
-      getAllPages(client, `/users/${studipId(userId)}/news`),
-      fetchGlobalNews(client),
-    ]);
-
-    // Course news: capped at 3 concurrent requests to avoid hammering Stud.IP
-    const courseResults = await concurrentSettled(
-      courses,
-      (c) => getAllPages(client, `/courses/${studipId(c.id)}/news`),
-      3
-    );
-
-    const sources = [
-      { source: 'Personal', sourceKey: 'personal', courseColor: null, result: personalResult },
-      { source: 'UCB Global', sourceKey: 'global', courseColor: null, result: globalResult },
-      ...courses.map((c, i) => ({
-        source: c.title ?? 'Course',
-        sourceKey: `course:${c.id}`,
-        courseColor: c.color,
-        result: courseResults[i],
-      })),
-    ];
-
-    const freshItems = [];
-    const failedSourceKeys = new Set();
-    let firstError = null;
-
-    sources.forEach(({ source, sourceKey, courseColor, result }) => {
-      if (result.status === 'fulfilled') {
-        const payload = result.value?.data ?? [];
-        freshItems.push(
-          ...payload.map((item) => mapNewsItem(item, source, sourceKey, courseColor))
-        );
-        return;
-      }
-      failedSourceKeys.add(sourceKey);
-      if (!firstError) firstError = result.reason;
-    });
-
-    const attemptedSourceKeys = new Set([
-      'personal',
-      'global',
-      ...courses.map((c) => `course:${c.id}`),
-    ]);
-
-    const cachedFallbackItems = (cachedNews ?? []).filter((item) => {
-      const sKey = getSourceKey(item);
-      return !attemptedSourceKeys.has(sKey) || failedSourceKeys.has(sKey);
-    });
-
-    const hadSuccess = sources.some(({ result }) => result.status === 'fulfilled');
-    const merged = normalizeNewsItems([...freshItems, ...cachedFallbackItems]);
-    const finalNews = hadSuccess
-      ? merged
-      : normalizeNewsItems(cachedNews ?? []);
-
-    useStore.getState().setNews(finalNews);
-    try { await setCache(NEWS_CACHE_KEY, finalNews); } catch {}
-    await syncUnreadNewsCount(finalNews);
-
-    if (hadSuccess) {
-      useStore.getState().setOffline(false);
-    } else if (firstError) {
-      const classified = classifyError(firstError);
-      if (classified.type === 'NO_INTERNET') {
-        useStore.getState().setOffline(true);
-      }
+// Unless `force` is set, news saved less than CACHE_TTL.NEWS ago is reused without a
+// request (pull-to-refresh and login pass force). Never throws for an ordinary failure: what could not be refreshed is answered from
+// the saved feed. It DOES throw when Stud.IP rejects the session — asking the remaining
+// sources with a rejected password would only pile up failed logins.
+export async function fetchNews(userId, courses = [], force = false) {
+  if (!force) {
+    const fresh = await getCache(NEWS_CACHE_KEY, CACHE_TTL.NEWS);
+    if (Array.isArray(fresh?.data)) {
+      useStore.getState().setNews(fresh.data);
+      await syncUnreadNewsCount(fresh.data);
+      return fresh.data;
     }
-
-    return finalNews;
-  } catch (err) {
-    const classified = classifyError(err);
-    if (classified.type === 'NO_INTERNET') {
-      useStore.getState().setOffline(true);
-    }
-
-    const fallback = normalizeNewsItems(cachedNews ?? []);
-    useStore.getState().setNews(fallback);
-    await syncUnreadNewsCount(fallback);
-    return fallback;
   }
+
+  const saved = (await getStaleCacheData(NEWS_CACHE_KEY))?.data ?? useStore.getState().news;
+  const cachedNews = Array.isArray(saved) ? saved : [];
+
+  let client;
+  let sources;
+  try {
+    studipId(userId); // an unsafe user id fails here, before any request
+    client = await getApiClient();
+    sources = buildSources(userId, courses);
+  } catch (err) {
+    throw classifyError(err);
+  }
+
+  let sessionError = null;
+  let skipped = 0;
+  // One queue, at most 3 requests at a time.
+  const results = await concurrentSettled(sources, async (src) => {
+    if (sessionError) throw sessionError;
+    try {
+      const { data } = await src.load(client);
+      return data
+        .filter((n) => isStudipId(n?.id))
+        .map((n) => mapNewsItem(n, src.source, src.sourceKey, src.courseColor));
+    } catch (err) {
+      const status = err?.response?.status;
+      // No access to this one feed (a course without a news tool, or a closed one):
+      // skip it without treating the whole fetch as failed.
+      if (status === 403 || status === 404) {
+        skipped += 1;
+        return [];
+      }
+      const classified = classifyError(err);
+      if (SESSION_ERRORS.has(classified.type)) sessionError = classified;
+      throw classified;
+    }
+  }, 3);
+  if (sessionError) throw sessionError;
+
+  const fresh = [];
+  const failedKeys = new Set();
+  const failedTypes = new Set();
+  results.forEach((r, i) => {
+    if (r.status === 'fulfilled') {
+      fresh.push(...r.value);
+      return;
+    }
+    failedKeys.add(sources[i].sourceKey);
+    failedTypes.add(r.reason?.type ?? 'UNKNOWN');
+  });
+  if (skipped > 0) logger.warn('News', 'No access to some news sources, skipping them', { skipped });
+  if (failedKeys.size > 0) {
+    logger.warn('News', 'Some news sources failed, keeping saved items', {
+      failed: failedKeys.size,
+      types: [...failedTypes],
+    });
+  }
+
+  // Keep the saved announcements of every source that could not be refreshed (#10).
+  const attempted = new Set(sources.map((src) => src.sourceKey));
+  const kept = cachedNews.filter((item) => {
+    const key = getSourceKey(item);
+    return !attempted.has(key) || failedKeys.has(key);
+  });
+
+  const hadSuccess = failedKeys.size < results.length;
+  const finalNews = normalizeNewsItems(hadSuccess ? [...fresh, ...kept] : cachedNews);
+
+  useStore.getState().setNews(finalNews);
+  if (hadSuccess) {
+    // Only a real answer refreshes the cache timestamp: re-saving the old feed after a
+    // total failure would make stale news look fresh.
+    try { await setCache(NEWS_CACHE_KEY, finalNews); } catch {}
+    useStore.getState().setOffline(false);
+  } else if (failedTypes.has('NO_INTERNET')) {
+    useStore.getState().setOffline(true);
+  }
+  await syncUnreadNewsCount(finalNews);
+  return finalNews;
 }

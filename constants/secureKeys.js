@@ -5,8 +5,7 @@ export const SECURE_KEYS = {
   PASSWORD: 'password',
   SESSION_CREATED: 'ucb_session_created',
   BIOMETRIC_ENABLED: 'ucb_secure_biometric_enabled',
-  // Campus Radar: persistent Ed25519 identity keypair (base64). Self-generated,
-  // never linked to Stud.IP — device-only signing identity for P2P socializing.
-  CAMPUS_ID_SK: 'ucb_secure_campus_id_sk',
-  CAMPUS_ID_PK: 'ucb_secure_campus_id_pk',
+  // Random 256-bit key that encrypts the Stud.IP cache in AsyncStorage (services/cache.js).
+  // Deleted on logout / "Delete all data", which makes any leftover cache unreadable.
+  CACHE_KEY: 'ucb_secure_cache_key',
 };

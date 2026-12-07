@@ -28,34 +28,33 @@ export default function ImpressumScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={styles.disclaimerBanner}>
         <Text style={styles.disclaimerText}>
-          Diese App ist ein inoffizielles Studentenprojekt und steht in keiner Verbindung zur Hochschule Trier oder dem Umwelt-Campus Birkenfeld.
+          Diese App ist eine unabhängige Studierenden-App und keine offizielle App der Hochschule Trier oder des Umwelt-Campus Birkenfeld.
         </Text>
       </View>
 
       <Section title="App-Information">
         <Row label="Name" value="UCB – Campus-Begleiter" />
         <Row label="Version" value="2.0.0" />
-        <Row label="Art" value="Studentengeführtes Projekt" />
+        <Row label="Art" value="Unabhängige, inoffizielle Studierenden-App" />
         <Row label="Plattform" value="iOS / Android (React Native)" />
       </Section>
 
       <Section title="Diensteanbieter / App-Betreiber (§ 5 DDG)">
-        <Row label="Diensteanbieter" value="Studentisches Entwicklerteam „UCB App“" />
-        <Row label="Vertreten durch" value="Prashant Sharma (Studentische Projektleitung)" />
+        <Row label="Diensteanbieter" value="Prashant Sharma" />
         <Row label="Postanschrift" value={"c/o Umwelt-Campus Birkenfeld\nCampusallee 9–11, Geb. 9924\n55768 Birkenfeld, Deutschland"} />
         <Row label="E-Mail" value="ucb-app-dev@umwelt-campus.de" />
-        <Row label="Rechtsform" value="Inoffizielles, studentisches Forschungsprojekt (keine juristische Person)" />
+        <Row label="Rechtsform" value="Privatperson, nicht-kommerziell" />
       </Section>
 
-      <Section title="Über dieses Projekt">
+      <Section title="Über diese App">
         <Text style={styles.body}>
-          Diese App wurde von Studierenden der Hochschule Trier entwickelt, um den Campus-Alltag für internationale Studierende zu erleichtern. Es handelt sich um ein inoffizielles, studentengeführtes Vorhaben — ohne institutionelle Unterstützung oder Haftung der Hochschule Trier.{'\n\n'}Die App dient gleichzeitig als Proof of Concept für eine nachhaltige, datensparsame Campus-App: Sie enthält keinerlei Analyse-, Tracking- oder Werbe-Code und funktioniert so weit wie möglich offline (siehe Datenschutz).
+          Diese App wurde von einem Studenten des Umwelt-Campus Birkenfeld in Eigeninitiative entwickelt, um internationalen Studierenden den Campus-Alltag zu erleichtern. Sie ist eine unabhängige, inoffizielle und kostenlose Studierenden-App, ohne Auftrag, Unterstützung oder Haftung der Hochschule Trier.{'\n\n'}Sie enthält keinerlei Analyse-, Tracking- oder Werbe-Code und funktioniert so weit wie möglich offline (siehe Datenschutz).
         </Text>
       </Section>
 
       <Section title="Hochschule / Infrastruktur-Anbieter">
         <Text style={styles.body}>
-          Diese App ist ein unabhängiges studentisches Projekt. Die Hochschule Trier ist nicht Betreiber der App, stellt jedoch die Stud.IP-Infrastruktur für den Datenabruf bereit.
+          Die Hochschule Trier ist nicht Betreiberin dieser App. Die App nutzt die Stud.IP-Schnittstelle der Hochschule, bei der sich Studierende mit ihrem eigenen Zugang anmelden.
         </Text>
         <Text style={[styles.body, { marginTop: 8 }]}>Hochschule Trier — Umwelt-Campus Birkenfeld</Text>
         <Text style={styles.body}>Campusallee 9–11</Text>
@@ -75,7 +74,7 @@ export default function ImpressumScreen() {
 
       <Section title="KI-Hinweis">
         <Text style={styles.body}>
-          Teile dieses Projekts wurden mit Unterstützung von KI-Entwicklungstools (GitHub Copilot, Claude von Anthropic) erstellt. Die KI-Nutzung bezieht sich ausschließlich auf die Entwicklungsphase. Die App selbst enthält keine KI-Funktionen zur Laufzeit.
+          Teile dieser App wurden mit Unterstützung von KI-Entwicklungstools (GitHub Copilot, Claude von Anthropic) erstellt. Die KI-Nutzung bezieht sich ausschließlich auf die Entwicklungsphase. Die App selbst enthält keine KI-Funktionen zur Laufzeit.
         </Text>
       </Section>
 

@@ -69,16 +69,16 @@ export default function NewsFeedScreen({ navigation, route }) {
     return result;
   }, [news, query, sourceFilter]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (force = false) => {
     if (!userId) return;
     try {
       const seenAt = await markNewsSeen();
       setLastReadTs(seenAt);
 
       if (!dataReady && !isHydrating) {
-        await bootstrapSessionData();
+        await bootstrapSessionData(force);
       } else {
-        const merged = await fetchNews(userId, courses);
+        const merged = await fetchNews(userId, courses, force);
         await syncUnreadNewsCount(merged);
       }
     } catch {
@@ -114,7 +114,7 @@ export default function NewsFeedScreen({ navigation, route }) {
     }, [])
   );
 
-  const onRefresh = () => { setRefreshing(true); load(); };
+  const onRefresh = () => { setRefreshing(true); load(true); };
 
   const isUnread = (item) => {
     const ts = toMillis(item.date);

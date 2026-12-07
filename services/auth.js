@@ -1,11 +1,18 @@
 import * as SecureStore from 'expo-secure-store';
-import { getApiClient, classifyError, setCachedCredentials, clearCachedCredentials } from './api';
-import { clearAllCache, getStaleCacheData } from './cache';
-import { normalizeProfile } from './profile';
-import { resetIdentity } from './campusIdentity';
+import {
+  getApiClient,
+  classifyError,
+  setCachedCredentials,
+  clearCachedCredentials,
+  isStudipId,
+  STALE_OK,
+} from './api';
+import { clearAllCache, getStaleCacheData, forgetCacheKey } from './cache';
+import { loadMe } from './profile';
 import { SESSION_MAX_AGE } from '../constants/config';
 import { SECURE_KEYS } from '../constants/secureKeys';
 import useStore from '../store/useStore';
+import * as logger from './logger';
 
 // Credentials are device-only and cannot be restored from iCloud backup to another device
 const SECURE_OPTS = {
@@ -37,10 +44,11 @@ export async function checkExistingSession() {
 
   try {
     const client = await getApiClient();
-    const response = await client.get('/users/me');
-    return { valid: true, user: normalizeProfile(response.data.data), error: null };
+    const user = await loadMe(client);
+    return { valid: true, user, error: null };
   } catch (err) {
     const classified = classifyError(err);
+    logger.warn('Auth', 'Session check failed', { type: classified.type });
     if (classified.type === 'AUTH_FAILED') {
       await _deleteCredentials();
       clearCachedCredentials();
@@ -48,12 +56,14 @@ export async function checkExistingSession() {
       await clearAllCache();
       return { valid: false, user: null, error: classified };
     }
-    // Support offline session restoration: load cached profile from AsyncStorage if offline
-    if (classified.type === 'NO_INTERNET' || classified.type === 'SERVER_DOWN') {
+    // Stay logged in on the saved profile whenever saved data beats an error screen:
+    // offline, 5xx, rate limited, or a captive portal answering with HTML. Only a
+    // missing network counts as "offline".
+    if (STALE_OK.has(classified.type)) {
       try {
         const cachedProfile = await getStaleCacheData('profile');
-        if (cachedProfile && cachedProfile.data) {
-          return { valid: true, user: cachedProfile.data, error: null, isOffline: true };
+        if (isStudipId(cachedProfile?.data?.id)) {
+          return { valid: true, user: cachedProfile.data, error: null, isOffline: classified.type === 'NO_INTERNET' };
         }
       } catch {}
     }
@@ -66,12 +76,14 @@ async function _deleteCredentials() {
   await SecureStore.deleteItemAsync(SECURE_KEYS.PASSWORD);
   await SecureStore.deleteItemAsync(SECURE_KEYS.SESSION_CREATED);
   await SecureStore.deleteItemAsync(SECURE_KEYS.BIOMETRIC_ENABLED);
+  // Without its key, any cache entry that outlives the wipe is unreadable.
+  await SecureStore.deleteItemAsync(SECURE_KEYS.CACHE_KEY);
+  forgetCacheKey();
 }
 
 export async function logout() {
   clearCachedCredentials();
   await _deleteCredentials();
   await clearAllCache();
-  await resetIdentity();
   useStore.getState().clearUser();
 }

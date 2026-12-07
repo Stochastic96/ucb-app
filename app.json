@@ -18,8 +18,6 @@
       "bundleIdentifier": "com.ddiablo.ucbnavigator",
       "appleTeamId": "W2Z3YADTX9",
       "infoPlist": {
-        "NSBluetoothAlwaysUsageDescription": "UCB Navigator uses Bluetooth to discover and chat with nearby students on campus. No data leaves your device via any server.",
-        "NSBluetoothPeripheralUsageDescription": "UCB Navigator uses Bluetooth to let nearby students discover you for offline campus socializing.",
         "UIApplicationSceneManifest": {
           "UIApplicationSupportsMultipleScenes": false,
           "UISceneConfigurations": {
@@ -44,11 +42,7 @@
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",
-        "android.permission.POST_NOTIFICATIONS",
-        "android.permission.BLUETOOTH_SCAN",
-        "android.permission.BLUETOOTH_ADVERTISE",
-        "android.permission.BLUETOOTH_CONNECT",
-        "android.permission.ACCESS_FINE_LOCATION"
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "plugins": [

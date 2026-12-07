@@ -11,62 +11,15 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 - constants/translations/en.js + de.js: Claude Opus 4.8 — removed all `waste_scanner_*` / `screen_waste_scanner` / `waste_scan_btn_a11y` keys
 - babel.config.js, metro.config.js, app.json, package.json: Claude Opus 4.8 — dropped the `react-native-worklets-core/plugin` babel plugin, the `tflite` Metro assetExt, the `CAMERA` permission + `NSCameraUsageDescription` + `react-native-vision-camera`/`expo-asset` Expo plugins, and the 5 scanner-only deps (`react-native-vision-camera`, `react-native-worklets-core`, `vision-camera-resize-plugin`, `react-native-fast-tflite`, `expo-asset`)
 - __tests__: Claude Opus 4.8 — deleted `WasteScannerScreen.test.js`; rewrote `waste.test.js` (dropped scanner cases, added word-order/punctuation/AND-semantics search tests). Full suite green: **231 passing / 22 suites**
-- README.md: Claude Opus 4.8 — full rewrite: fixed false claims (removed "anonymous analytics", "no test suite", "durable analytics queue"), added a Privacy-first section + the real feature set (text-search Waste Guide, Campus Radar, theming, onboarding) and accurate test/EAS commands
 - CLAUDE.md: Claude Opus 4.8 — removed the Waste Scanner section; updated Waste Guide, nav tree, store slices, `NON_CACHE_KEYS`, Key Dependencies, App Config, and Archive
 
-## 2026-07-27 — CLAUDE.md audit & refresh (/init)
-- CLAUDE.md: Claude Fable 5 — audited the doc against the working tree and fixed stale sections: EAS now documents all three build profiles (development/preview/production, APK outputs); `NON_CACHE_KEYS` list completed (guide checklist, waste rules, campus profile/blocked/consent, onboarded, first steps) and the `ucb_offline_q` literal corrected (doc said `ucb_offline_queue`); store slices added (campus radar, `onboarded`, `wasteRules`, `offlineQueueSize`); navigation tree updated (Onboarding branch, WasteGuide/WasteScanner, Campus* routes, `LegalNotice` route name); NEW "Waste Scanner" section documenting the AI/barcode modes, `waste_rules.json` mapping tables + `WASTE_RULES` override, the majority-vote reliability tuning, and the **Open Food Facts barcode lookup as the app's only third-party network call** (flagged as not yet disclosed in the legal screens); `SECURE_KEYS` list completed (CAMPUS_ID_SK/PK); `react-native-get-random-values` documented as a do-not-remove polyfill; camera permission + vision-camera plugin config documented; `_archive/waste_ai/` documented
-
 ## 2026-07-27 — Analytics fully removed + first-run onboarding + list-first design contract
-- **Analytics purge (owner decision: the app collects NOTHING)**: deleted `services/analytics.js` + `components/AnalyticsConsentModal.js`; stripped every `trackScreen`/`trackEvent` call from 28 screens/services (`App.js` session lifecycle, `logger.js` error auto-track hook, `bootstrap.js`, `reminders.js`); removed `settings.analyticsEnabled`, `ANALYTICS_CONSENT` storage key, orphaned translation keys (EN+DE); legal screens now state "no analytics, tracking or advertising code of any kind" (Datenschutz/PrivacyPolicy/Impressum rewritten — Impressum previously claimed stats were collected, which would have been a false legal statement after removal). CLAUDE.md documents this as a hard invariant.
 - screens/onboarding/OnboardingScreen.js: Claude Fable 5 — NEW pre-login 4-slide welcome flow (research-backed ≤4 steps): language choice EN/DE, four-tabs brief, trust slide (encrypted uni-only login, device-local data, zero tracking, offline-first) with Datenschutz link, login CTA; skippable; `ucb_onboarded` flag; wired via `store.onboarded` + `onboardReady` gate in App.js so no flash
 - navigation/RootNavigator.js: Claude Fable 5 — `Onboarding` route for fresh installs; **legal screens moved OUTSIDE the auth gate** (privacy policy was unreachable before login — DSGVO transparency fix)
 - services/firstSteps.js + components/GettingStartedCard.js: Claude Fable 5 — NEW post-login "Getting started" checklist on Home (5 tap-through steps, progress bar, dismissible, local-only state `ucb_first_steps`)
 - components/ListRow.js: Claude Fable 5 — NEW global list-first design contract (icon tile / title+subtitle / chevron-badge-count accessories, card + compact variants); ToolsScreen, GuideScreen categories and Home quick links (former wrap-grid + QuickLinkButton removed) now all render through it
 - screens/tools/ToolsScreen.js: Claude Fable 5 — rows → ListRow; library-booking external link now routed through `services/linking.openExternalUrl` (was raw `Linking.openURL`, against the platform-compat rule)
 - __tests__: OnboardingScreen render/skip/trust-link tests, firstSteps unit tests; analytics mocks removed everywhere (238 total passing)
-
-## 2026-07-27 — Campus Radar: premium chat pass (delivery states, trust strip, reliability & security hardening)
-- store/useStore.js: Claude Fable 5 — `updateChatMessage`/`removeChatMessage` actions; threads capped at 200 messages
-- services/campusRadar.js: Claude Fable 5 — **Delivery ladder** for own DMs (sending → sent → delivered → read, failed on error; monotonic — late acks can't downgrade): local message id now passed into `Mesh.sendPrivateMessage` so `onDeliveryAck`/`onReadReceipt`/`onDeliveryStatusUpdate` correlate; `notifyThreadViewed()` sends read receipts only while the thread is on screen (per-session dedupe). **Security**: Ghost mode now enforced in the service (`_send`/`sendWave`/`shareMyName` no-op) — UI bugs can't leak transmissions; `registerBlockedPeerId()` closes the hole where a blocked identity's ROOM messages still rendered (their peer entry never exists, so the fingerprint check had nothing to match). **Reliability**: native start failure on a device now throws `RADAR_START_FAILED` after cleanup instead of silently showing MOCK students (mock only ever runs where `NativeModules.MeshSdk` is absent); mock mode simulates the full status ladder + read-on-reply
-- components/MessageBubble.js: Claude Fable 5 — message grouping (nick once per group, tight spacing, time on last of group), delivery ticks (clock/✓/✓✓/blue-✓✓), failed bubble in warning tint with "Not delivered · Retry" and tap-to-retry
-- screens/campus/ChatThreadScreen.js: Claude Fable 5 — inverted FlatList (pinned to bottom, no scroll juggling), trust strip for DMs (E2E · signature-verified/identity-proven · in/out of range), out-of-range warning, room-reach strip ("reaches N students"), radar-off composer state with inline "Turn on", wave debounce + haptics, wave empty-state CTA ("Say hi to X"), handover moved into the ⋯ menu, retry flow (remove failed + resend), read receipts on view, block now also drops the transport id
-- screens/campus/RadarScreen.js: Claude Fable 5 — **Chats section** (conversations stay reachable after a peer ages out of Nearby; unread badge, last-message preview, dimmed when out of range); `RADAR_START_FAILED` alert
-- constants/translations/en.js + de.js: Claude Fable 5 — 19 new keys (trust/delivery/retry/chats/reach/start-failure)
-- __tests__/services/campusRadar.test.js: Claude Fable 5 — service-level Ghost-blocks-all-outbound test, full delivery-ladder test, room-messages-have-no-status, 200-message cap (230 total passing)
-
-## 2026-07-27 — Campus Radar Phase 1: onboarding wizard, ProfileCard v3 (program/semester/languages), wave & encrypted name-sharing
-- data/campus_programs.json: Claude Fable 5 — NEW: UCB degree-program catalog with stable 1-byte wire ids (sourced from umwelt-campus.de/studiengaenge + the Birkenfeld Wikipedia article; ids must never be renumbered/reused; review yearly)
-- services/campusPrograms.js: Claude Fable 5 — NEW: pure offline lookup (id → bilingual label/degree, umlaut-folded EN+DE search, level grouping) — programs travel as 1 byte, names render locally
-- services/campusProfile.js: Claude Fable 5 — ProfileCard **v3**: signed body gains programId (1 B), semester (1 B), "open to" bitmask (1 B, `OPEN_TO` table), speak/learn language ids (≤3 each, `LANGUAGES` wire table). New `tandemMatch()`; `scoreMatch` extended (tandem 4/2, same program 3, same semester 1 — v2 calls unchanged). Profile gains `realName` — **local-only by design: not representable in the card codec**, max 40 chars. Worst-case card ≈ 350 B, still under the 512 B GATT MTU (budget-guarded + tested)
-- services/campusRadar.js: Claude Fable 5 — v3 announce/evaluate; sticky per-relationship state (`proven`, shared names, RSSI) now survives 60 s re-announces but resets if the identity fingerprint changes (also fixes pre-existing `proven` reset). NEW message types over the Noise-encrypted DM channel: `__ucb_wave__` (one-tap 👋, rate-limited, freshness-checked) and `__ucb_name__` (real name signed together with recipient fingerprint + timestamp — same anti-replay binding as the identity proof; pure `checkNameShare()` guard). Mock mode upgraded: peers carry v3 fields, wave back, reciprocate name shares
-- screens/campus/CampusOnboardingScreen.js: Claude Fable 5 — NEW 5-step animated wizard (consent → identity incl. optional real name → program/semester → open-to/languages/interests → Ghost-mode explainer), useMotion-gated transitions, consent recorded at the consent step, skipped when already granted
-- components/ProgramPickerModal.js + LanguagePickerModal.js: Claude Fable 5 — NEW searchable pickers (programs grouped Bachelor/Master/Other; languages max 3 per direction)
-- screens/campus/RadarScreen.js: Claude Fable 5 — filter chips (All / My program / My semester / Tandem), search now also matches program label + shared real name, one-tap wave per row (Ghost users get a "Go Visible" prompt), all profile-setup entry points route to the onboarding
-- components/MatchCard.js: Claude Fable 5 — program · semester line, Same-program/Tandem badges, shared-name display (nick kept alongside), wave button
-- screens/campus/ChatThreadScreen.js: Claude Fable 5 — "Share my name" menu action (confirm dialog; routes to profile edit when unset), wave button in DM composer, centered system chips for wave/name events, header upgrades to "Real Name · nick" after a signature-checked share
-- screens/campus/ProfileEditScreen.js: Claude Fable 5 — parity with onboarding: real name (+ privacy note), program picker, semester, open-to chips, speak/learn languages
-- constants/translations/en.js + de.js: Claude Fable 5 — ~60 new keys; consent body now discloses program/semester/languages broadcast and states the real name is never broadcast
-- __tests__/services/campusProfile.test.js + campusRadar.test.js: Claude Fable 5 — 18 new tests: v3 clamp/round-trip/budget, openTo + language helpers, tandem matrix, score weights, checkNameShare replay/recipient/identity/signature matrix, mock wave/name-share flows (226 total passing)
-- __tests__/utils/datetime.test.js: Claude Fable 5 — fixed pre-existing timezone flake: `daysUntil` test built "today" via UTC `toISOString()`, failing between local and UTC midnight; now uses local date parts
-
-## 2026-07-26 — Campus Radar: safety-first defaults (Ghost mode, pseudonyms, safer reporting)
-- store/useStore.js: Claude Fable 5 — Added `radarGhost` (default **true**) + `setRadarGhost` — discover-but-hidden safe default
-- services/campusRadar.js: Claude Fable 5 — `announcePresence` no-ops in Ghost mode (never broadcast a presence card → invisible in others' Nearby lists); new `setGhostMode(on)` live toggle (going Visible announces immediately)
-- screens/campus/RadarScreen.js: Claude Fable 5 — Ghost/Visible segmented control (shown when radar on), three-state status text, consent sheet now shows the safety notice (`campus_consent_safety`) in a warning card
-- screens/campus/ChatThreadScreen.js: Claude Fable 5 — Composer locked in Ghost mode with a "Go Visible" bar; `onSend` guarded; report flow upgraded — blocks locally **and** directs serious cases to Campus Security/police with a `tel:110` action (no central moderation, by design)
-- constants/translations/en.js + de.js: Claude Fable 5 — Ghost/Visible + safety/report/authority keys; strengthened username hint (pseudonym, never from Stud.IP); consent body mentions Ghost start; added `campus_consent_safety`
-- screens/legal/DatenschutzScreen.js: Claude Fable 5 — Campus-Radar section: pseudonym-only, Ghost-start visibility control, "no central moderation → authorities" note
-- __tests__/services/campusRadar.test.js: Claude Fable 5 — Ghost toggle test (208 total passing)
-
-## 2026-07-26 — Campus Radar: real BLE transport (react-native-mesh-sdk) + ProfileCard v2 hardening
-- package.json: Claude Fable 5 — Added `react-native-mesh-sdk@^1.4.1` (maintained RN port of the current bitchat native cores: BLE mesh, Noise XX E2EE DMs, GCS gossip sync, RSSI). Installed with `--legacy-peer-deps` — a pre-existing Babel 7/8 ERESOLVE in the tree (reproducible with plain `npm install --dry-run`) is unrelated and still needs a separate fix
-- services/campusProfile.js: Claude Fable 5 — ProfileCard v2: signed body now embeds a 4-byte unix timestamp + the sender's transport peer id (replay + impersonation protection); `isCardFresh()` freshness policy (10 min age / 2 min skew); `decodeCard` now version-enforcing and fully bounds-checked (throws `UNSUPPORTED_CARD_VERSION` / `CARD_TRUNCATED` instead of over-reading hostile packets)
-- services/campusRadar.js: Claude Fable 5 — Rewrote the native adapter against the real `react-native-mesh-sdk` API (probes `NativeModules.MeshSdk` before require; `setMeshId` with private campus UUIDs so UCB devices form their own mesh, separate from public bitchat; `setNickname`/`startServices`/`onMessage`/`onPeerSnapshotsUpdate` mapping). New receive-side `validateHello()` (signature + freshness + transport binding), relay-duplicate LRU, per-peer ingest rate limiting (10 msgs/10 s), reciprocal Ed25519 identity proof over the Noise-encrypted DM channel (`peer.proven`), RSSI/connection merge from peer snapshots, throttled periodic re-announce, Android runtime permission requests (BLE + the location permission the vendored core mandates), delivery acks. Fixed room-vs-DM thread routing (`isPrivate` flag, not sender id)
-- store/useStore.js: Claude Fable 5 — Added `radarBtState` (Bluetooth adapter state for UI banners); documented new peer fields (`proven`, `connected`, `rssi`)
-- screens/campus/RadarScreen.js: Claude Fable 5 — `startRadar` catch now routes to profile setup only for `PROFILE_REQUIRED` (a declined OS permission no longer bounces the user to the profile editor)
-- screens/legal/DatenschutzScreen.js: Claude Fable 5 — Campus-Radar section: added Noise E2EE mention + Android location-permission disclosure (BLE-scan technicality; GPS never read/stored/transmitted)
-- __tests__/services/campusProfile.test.js, campusRadar.test.js: Claude Fable 5 — 9 new tests: v2 ts/peerId round-trip, version downgrade rejection, truncation bounds, freshness windows, and validateHello accept/stale/peer-mismatch/tampered-signature/unbound cases (207 total passing)
 
 ## 2026-07-22 — Code-review fixes (theming migration + platform-compat + waste)
 - screens/calendar/SemesterCalendarScreen.js: Claude Opus 4.8 — **Crash fix**: `KeyDatesTab` referenced `c.mode` without calling `useTheme()`, throwing `ReferenceError: c is not defined` on the Key Dates tab. Added `const c = useTheme()`; also fixed the `'all'` filter chip to keep its neutral (brand-green) active style instead of defaulting to academic blue
@@ -131,7 +84,6 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 - navigation/ToolsStack.js: Claude (Fable 5) — Registered `WasteGuide` route.
 - screens/tools/ToolsScreen.js: Claude (Fable 5) — Added Waste Guide tool tile (trash-outline, teal).
 - constants/translations/en.js, de.js: Claude (Fable 5) — 18 `waste_*`/`tool_waste*`/`screen_waste_guide` keys per language (parity kept: 476/476).
-- __tests__/screens/WasteGuideScreen.test.js: Claude (Fable 5) — 4 render smoke tests (tiles, live search → answer card with variants, empty state, bin sheet); mocks services/analytics (Supabase client can't construct under Jest) and expo-haptics.
 
 ## 2026-07-18 — Waste Guide foundation (data + search service)
 - data/waste_bins.json: Claude (Fable 5) — 9 disposal destinations (Gelber Sack, Papier, Bio, Restabfall, Altglas, Pfand, Schadstoffe/E-Schrott, Sperrmüll, Altkleider) with real-world bin colors, Ionicons, and full EN/DE copy (belongs/never/howto) referencing Landkreis Birkenfeld practice (AWB pickup, Schadstoffmobil, Wertstoffhof). Content pending review against the AWB Abfallratgeber — items with local variance carry explicit cautions.
@@ -166,9 +118,6 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 - **Issue #10 (Partial news fetch hides course announcements)**: Fixed news merging bug where cached announcements for inactive or failed courses were dropped from the feed.
   - services/news.js: Antigravity — Preserve cached announcements for courses that were not attempted or failed to fetch.
 - **Issue #11 (Session analytics may not flush before app kill)**: Fixed background flush delay by removing async promise chaining in endSession.
-  - services/analytics.js: Antigravity — Trigger flushNow() immediately during endSession to ensure it executes before app suspension.
-- **Issue #12 (Supabase errors silently fail with stale data)**: Fixed silent swallowing of database and RLS policy errors.
-  - services/contentService.js: Antigravity — Differentiate network/connection errors from database/API/RLS errors in withFallback, throwing database errors so screens display error states.
 - **Issue #13 (Cache clear not atomic)**: Fixed race condition during logout/deletion and ensured in-memory data isolation.
   - store/useStore.js: Antigravity — Extend clearUser to completely wipe all user-created personal data (deadlines, exam plans, registrations, RSVP state) from store memory.
   - screens/profile/SettingsScreen.js: Antigravity — Reorder handleClearCache and handleDeleteAllData to delete personal data from AsyncStorage before executing logout.
@@ -211,12 +160,9 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 - screens/home/HomeScreen.js: Claude Opus 4.8 — Redesigned "What's on today" + "Sports today" rows (category-tinted date tiles, two-line title/meta layout) and Quick Links (white cards with colored circular icon badges, per-link color identity); removed dead `getCampusEventRowLabel` helper
 - screens/home/HomeScreen.js: Claude Opus 4.8 — Per-sport icons via `MaterialCommunityIcons` (`SPORT_VISUALS`/`getSportVisual`) so each sport reads at a glance instead of identical barbells
 
-## 2026-06-01 — Beta prep: English-first language + improved engagement analytics
+## 2026-06-01 — Beta prep: English-first language
 - Map: kept the existing schematic campus map (`screens/map/CampusPlanView.js` + `MapScreen.js`) as-is — no `react-native-maps` (native module, unsupported in Expo Go)
 - App.js / store/useStore.js / screens/profile/SettingsScreen.js + constants/translations: Claude Opus 4.8 — Language switch now soft-remounts via `key={language}` instead of `Updates.reloadAsync()`; English-first default
-- services/analytics.js: Claude Opus 4.8 — Kept Supabase engagement backend; added session lifecycle (start/end/resume with duration + counts), durable AsyncStorage queue surviving app kills, `app_language` cohort in properties, MAX_QUEUE cap + retry
-- screens (Events, Profile, Tools, CampusResources): Claude Opus 4.8 — Added `trackScreen` coverage for engagement analysis
-- .env: Claude Opus 4.8 — Removed leftover unused `EXPO_PUBLIC_MAPBOX_TOKEN`; kept Stud.IP + Supabase keys (Supabase key is public anon, not a personal credential); login ships empty
 
 ## 2026-05-28 — Events screen: upcoming first
 - screens/events/EventsScreen.js: Claude Sonnet 4.6 — Show upcoming events before past ones; past events moved to a "Past Events" section at the bottom (still visible but de-prioritised)
@@ -237,21 +183,6 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 ## 2026-05-28 — Guide/Tools UI consistency pass
 - screens/guide/GuideScreen.js: Claude Sonnet 4.6 — Align visual style with ToolsScreen: add hero banner, SURFACE background, card borderRadius 14, elevation 2, icon box 48×48/r13, label 16/700, desc 13, chevron size 18, marginHorizontal 12 on cards, "Topics" section label
 
-## 2026-05-28 — Engagement metrics (Supabase analytics)
-- services/analytics.js: Claude Sonnet 4.6 — New service: anonymous session-scoped event tracker; batches to Supabase every 30s or 10 events; no-op in dev; session_id is random UUID per cold start, never persisted or linked to user
-- App.js: Claude Sonnet 4.6 — Add startSession() on mount, flushNow() on AppState background
-- screens/home/HomeScreen.js: Claude Sonnet 4.6 — trackScreen('HomeScreen') in useFocusEffect
-- screens/map/MapScreen.js: Claude Sonnet 4.6 — trackScreen, campus_plan_opened, building_selected (list + plan), navigate_to_building, building_search_used
-- screens/timetable/TimetableScreen.js: Claude Sonnet 4.6 — trackScreen on mount
-- screens/mensa/MensaScreen.js: Claude Sonnet 4.6 — trackScreen on mount
-- screens/guide/GuideScreen.js: Claude Sonnet 4.6 — trackScreen + guide_category_opened per category
-- screens/news/NewsFeedScreen.js: Claude Sonnet 4.6 — trackScreen in useFocusEffect + news_item_opened
-- screens/planner/AddDeadlineScreen.js: Claude Sonnet 4.6 — deadline_added on new deadline save
-- services/reminders.js: Claude Sonnet 4.6 — notification_scheduled (type: event/sport/deadline/exam) in each schedule function
-- services/bootstrap.js: Claude Sonnet 4.6 — bootstrap_success (+ course_count) and bootstrap_error (+ error_type)
-- screens/legal/DatenschutzScreen.js: Claude Sonnet 4.6 — Add analytics disclosure row, update intro to "studentengeführtes Projekt", update Supabase section, update footer
-- screens/legal/ImpressumScreen.js: Claude Sonnet 4.6 — Add "Über dieses Projekt" section, version bump to Beta
-
 ## 2026-05-28 — German vocabulary + CampusPlanView integration
 - data/buildings.json: Claude Sonnet 4.6 — Renamed all dormitories to "Studierendenwohnheim XXXX", lecture buildings to "Lehrgebäude XXXX", 9912/9913 to German faculty names (Dekanat UWuR/UPuT), 9914 to "Prüfungsamt & AStA", 9925 to "IBT Technikum – Vizepräsidium", 9928 to "Campus Company & Wohnheim-Service"; all service labels converted to German
 - screens/map/MapScreen.js: Claude Sonnet 4.6 — Add "Campusplan anzeigen" outlined button in hero card; opens CampusPlanView in a full-screen Modal with back arrow; tapping a building in the plan closes the plan and opens the detail sheet
@@ -270,7 +201,6 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 - services/bootstrap.js: Claude Sonnet 4.6 — Fix race condition: force=true previously bypassed deduplication guard, allowing two concurrent _runBootstrap calls to race-write the store; now chains after the current run. Also loads going state once per bootstrap, removing duplicate AsyncStorage reads from HomeScreen and EventsScreen mounts
 - services/reminders.js: Claude Sonnet 4.6 — Complete DAY_WEEKDAY map (was only Monday/Wednesday/Thursday; sports on Tue/Fri/Sat/Sun silently got no reminder); use STORAGE_KEYS constants for persistence keys
 - services/newsState.js: Claude Sonnet 4.6 — Use STORAGE_KEYS.NEWS_LAST_SEEN instead of raw string literal
-- services/contentService.js: Claude Sonnet 4.6 — Add console.warn to withFallback catch; bare catch {} previously silenced all Supabase errors making fallback invisible in dev
 - App.js: Claude Sonnet 4.6 — Use STORAGE_KEYS for privacy and settings AsyncStorage reads
 - screens/home/HomeScreen.js: Claude Sonnet 4.6 — Remove inline EVENT_CATEGORY_COLORS, getGreeting, getTimeUntil, formatShortDate (now imported from shared modules); remove duplicate loadGoingState mount effect
 - screens/events/EventsScreen.js: Claude Sonnet 4.6 — Remove inline CATEGORY_COLORS, formatDate, daysUntil (now imported); remove duplicate loadGoingState mount effect
@@ -280,8 +210,6 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 
 ## 2026-05-23 — Deep security audit: additional hardening
 - app.json: Claude Sonnet 4.6 — Set allowBackup:false on Android; prevents ADB backup extracting AsyncStorage (deadlines, exam plans, cached Stud.IP data) on non-rooted devices
-- services/supabase.js: Claude Sonnet 4.6 — Disable persistSession + autoRefreshToken; app never uses Supabase auth so no anon JWT should be stored in AsyncStorage
-- CLAUDE.md: Claude Sonnet 4.6 — Document required Supabase RLS policies; note that write functions exist for admin tooling only and are not called from active screens
 
 ## 2026-05-23 — Full audit: crash fixes, security hardening, state integrity
 - CLAUDE.md: Claude Sonnet 4.6 — Improved arch docs: added currentSemester store slice, SESSION_MAX_AGE, bootstrap deduplication guard (_inflightBootstrap), and JS-only codebase clarification
@@ -294,7 +222,6 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 - screens/planner/AddDeadlineScreen.js: Claude Sonnet 4.6 — Atomic write order reversed (AsyncStorage first, then Zustand) for crash-safe deadline persistence
 - screens/profile/SettingsScreen.js: Claude Sonnet 4.6 — Atomic write order for settings (AsyncStorage first); deletion order fix (logout before wipe) for crash-safe data deletion
 - screens/mensa/MensaScreen.js: Claude Sonnet 4.6 — mixedContentMode "compatibility" → "never" to block HTTP subresources in HTTPS page
-- screens/guide/InfoSectionView.js: Claude Sonnet 4.6 — URL validation guard before Linking.openURL (blocks javascript:/data: injection from Supabase-sourced data)
 - services/contentService.js: Claude Sonnet 4.6 — Wrap localFallback() in try/catch; return [] on error instead of crashing the whole fallback chain
 - services/bootstrap.js: Claude Sonnet 4.6 — Guard fetchAllEvents return with ?? []; reset courses/events on first-load failure to avoid partial state
 - components/BiometricLockScreen.js: Claude Sonnet 4.6 — Add authenticatingRef guard to prevent concurrent auth attempts bypassing the 3-fail limit
@@ -325,7 +252,6 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 
 ## 2026-05-20
 - services/news.js: Claude Sonnet 4.6 — Fix ReferenceError: results is not defined (renamed variable after concurrentSettled refactor; correct to sources.some())
-- services/contentService.js: Claude Sonnet 4.6 — Fix withFallback caching empty Supabase arrays and bypassing local JSON; now falls back to stale cache or bundled data when Supabase table is unpopulated
 
 ## 2026-04-28
 - README.md: GitHub Copilot — Created initial project README and AI tracking instructions
@@ -350,15 +276,12 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 - screens/collaboration/CampusPlatformsScreen.js: Claude Sonnet 4.6 — New screen: in-app launcher for Mattermost, BigBlueButton and Microsoft Teams via expo-web-browser (SFSafariViewController); collapsible course name copier and setup tips
 - navigation/ToolsStack.js: Claude Sonnet 4.6 — Added CampusPlatforms route
 - screens/tools/ToolsScreen.js: Claude Sonnet 4.6 — Added Campus Platforms card
-- CLAUDE.md: Claude Sonnet 4.6 — Added admin panel, biometric lock, navigationRef, datetime utils, missing Supabase tables, withFallback pattern name
 
 ## 2026-05-14
-- CLAUDE.md: Claude Sonnet 4.6 — Expanded codebase guide: screen data-fetch pattern, notifications section, complete data/ inventory, Supabase table list, key dependencies, app config highlights, all three EAS build profiles
 - components/SimpleDatePicker.js: Claude Sonnet 4.6 — Replaced custom chevron-spinner with @react-native-community/datetimepicker (native OS picker on iOS and Android)
 - screens/planner/AddDeadlineScreen.js: Claude Sonnet 4.6 — Fixed persistence desync (save from Zustand store instead of re-reading AsyncStorage); added deadline categories (Academic/Bureaucratic/Personal) with color-coded chip selector
 - screens/planner/PlannerScreen.js: Claude Sonnet 4.6 — Fixed stale list with useFocusEffect; added category filter tabs and colored category pills on each card
 - screens/tools/ToolsScreen.js: Claude Sonnet 4.6 — Activated Deadline Planner and Campus Resources (moved from Coming Soon to live tools list)
-- data/events_sports.json, data/events_campus.json: Claude Sonnet 4.6 — Verified SoSe 26 hall schedule and Eventkalender data; seeded Supabase sports_schedule and campus_events tables via SQL
 
 ## 2026-04-28
 - GuideScreen.js, GuideDetailScreen.js: GitHub Copilot — Added Contacts section with clickable email links
@@ -423,7 +346,6 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 ## 2026-05-20 — Security & Compliance hardening
 ### New Files
 - utils/concurrentMap.js: Claude Sonnet 4.6 — concurrentMap + concurrentSettled utilities; cap Stud.IP parallel requests at 3
-- supabase/functions/check-admin/index.ts: Claude Sonnet 4.6 — Deno Edge Function; validates Stud.IP credentials then checks admin_users with service_role key (never exposes table to anon)
 
 ### Services
 - services/auth.js: Claude Sonnet 4.6 — Session expiry (7 days), saveCredentials() helper, WHEN_UNLOCKED_THIS_DEVICE_ONLY SecureStore option, _deleteCredentials() utility
@@ -433,12 +355,10 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 - services/bootstrap.js: Claude Sonnet 4.6 — Add _inflightBootstrap deduplication guard; concurrent callers share one in-flight bootstrap
 
 ### Store
-- store/useAdminStore.js: Claude Sonnet 4.6 — Admin check via Supabase Edge Function (check-admin) instead of direct table query; admin_users table now inaccessible to anon client
 
 ### Screens
 - screens/LoginScreen.js: Claude Sonnet 4.6 — Rate limiting: 3 failed AUTH_FAILED attempts → 30s lockout with countdown; use saveCredentials() from auth.js
 - screens/profile/SettingsScreen.js: Claude Sonnet 4.6 — "Delete all my data" danger action; clears user-created keys + cache + logout
-- screens/legal/DatenschutzScreen.js: Claude Sonnet 4.6 — Accurate third-party disclosure (Supabase, Expo); correct cache TTL; separate Datenweitergabe section
 - App.js: Claude Sonnet 4.6 — First-run privacy notice modal (ucb_privacy_v1 flag); only shown once
 
 ### Config
@@ -478,7 +398,6 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 - screens/guide/GuideScreen.js: Claude Sonnet 4.6 — Hero title/sub, search placeholder, category labels/descs, disclaimer translated
 
 ## 2026-05-20 — Archive admin, clean code
-- _archive/admin/: Claude Sonnet 4.6 — Moved screens/admin/, navigation/AdminStack.js, store/useAdminStore.js, supabase/functions/check-admin/ to _archive/admin/ — admin panel shelved until needed
 - components/Sidebar.js: Claude Sonnet 4.6 — Removed useAdminStore import and Admin section
 - navigation/RootNavigator.js: Claude Sonnet 4.6 — Removed AdminStack import and Admin screen registration
 - screens/LoginScreen.js: Claude Sonnet 4.6 — Removed checkAdminStatus call
@@ -506,7 +425,7 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 - __tests__/screens/LegalScreens.test.js: Claude Opus 5 — Replaced the tautological USER_DATA_KEYS===Object.values(STORAGE_KEYS) assertion (could never fail) with the real invariant: everything clearAllCache() preserves must be erasable by delete-all, plus explicit ucb_logs and ucb_-prefix checks. Verified by mutation (removing STORAGE_KEYS.LOGS fails 2 tests). Uses toStrictEqual — toEqual treats [undefined] as []
 - .gitignore: Claude Opus 5 — Ignore pc-api-key.json / *-api-key.json (Play service account key referenced by eas.json submit config; was uncovered by the existing *.key rule)
 
-## 2026-11-09 — Stud.IP JSON:API correctness pass, Supabase removal, English-only UI
+## 2026-11-09 — Stud.IP JSON:API correctness pass, English-only UI
 - **Review basis**: every field name, route and pagination rule below was checked against the official Stud.IP JSON:API docs (docs.gitlab.studip.de/entwicklung/jsonapi) and the JSON:API schema reference (luniki.github.io/docs-studip-plugin-jsonapi), cross-checked against a field-verified capability matrix for a live Stud.IP 6.1 install.
 - services/bootstrap.js: Claude Opus 5 — Fixed a `ReferenceError: news is not defined` on every bootstrap (`const news` was scoped inside the non-fatal try while the success return still referenced it), and the failure branch's `store.dataReady` check, which read a pre-fetch getState() snapshot and so cleared the courses/events it had just loaded. Hydration now runs the same semester pipeline as a live fetch.
 - services/api.js: Claude Opus 5 — Added `getAllPages()` (page[offset]/page[limit]; the API's default limit is 30, so every read was truncating), `readCollection()`/`readResource()` (an expired session returns the HTML login page, which was being cached as real data), `studipId()`/`isStudipId()`, one `Retry-After`-honouring retry for 429, and `staleOrThrow()`/`STALE_OK`. New error types `INVALID_RESPONSE` and `INVALID_ID`.
@@ -515,12 +434,9 @@ Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of th
 - services/news.js: Claude Opus 5 — Reads `content` (bodies were always empty) and `publication-start`; global feed moved to `/studip/news` (`/news` is the user's own feed and was the source of the duplicates, kept as a fallback); dedupe collapses on the news id so one announcement stops appearing three times and inflating the unread badge.
 - services/profile.js: Claude Opus 5 — Dropped the non-existent `avatar-normal`/`private-email` attributes; course count reads `meta.page.total` instead of counting a page of 30; `/users/me` goes through readResource.
 - services/auth.js, screens/LoginScreen.js: Claude Opus 5 — clearAllCache() on session expiry, on a rejected password, and on a fresh login, so one account cannot see another's cached Stud.IP data.
-- services/contentService.js: Claude Opus 5 — Supabase removed for real (services/supabase.js was already deleted while contentService still imported it, breaking the bundle). Now a bundled-JSON reader; the 11 upsert/delete admin writers, the snake_case row shapers and the `ucb_remote_*` mirror are gone — those cache keys were raw literals outside STORAGE_KEYS, so "Delete all data" never erased them. `@supabase/supabase-js`, the two `EXPO_PUBLIC_SUPABASE_*` env vars and the Supabase processor entries in the legal screens/PRIVACY.md removed with it.
-- services/i18n.js: Claude Opus 5 — **Owner decision**: English-only UI. Removed the EN/DE toggle (Settings, Onboarding slide 1, Login), `constants/translations/de.js`, `store.language`, the `languageReady` gate and the `key={language}` soft remount. Bundled data stays bilingual (waste search, campus programs, Radar languages, facts) and the German legal screens stay German (§ 5 DDG, Art. 13 DSGVO). `STORAGE_KEYS.LANGUAGE` kept as a legacy key so erasure still reaches an older build's value.
 - utils/text.js: Claude Opus 5 — New `toPlainText()` for the HTML/markup Stud.IP returns in descriptions and announcement bodies; replaces CourseDetailScreen's partial entity stripper. Its `formatDate` also did `parseInt(iso,10)*1000`, which dated every announcement 1 Jan 1970.
 - screens/: Claude Opus 5 — Removed three divergent copies of `getCurrentSemesterCourses` (SemesterCalendar, ExamTracker, AddDeadline) now that the store holds only current-semester courses.
 - __tests__/: Claude Opus 5 — 38 suites / 406 tests, up from 24/251. New: api retry, courses, semesters, events, lecturers, colours, fields, ids, errors, session cache, news feeds, text, CourseDetailScreen.
-- COPILOT.md: Claude Opus 5 — Deleted. It claimed Supabase collected "anonymous engagement analytics" and that there was no test suite; CLAUDE.md had already flagged it as a false second source of truth.
 - services/events.js, services/bootstrap.js: Claude Opus 5 — `fetchAllEvents` now prefers `/users/{id}/events`, the whole calendar in one request (owner relationship -> course), falling back to the per-course fan-out only on 404 or an empty calendar. Collapses the N-request bootstrap fan-out and fixes a latent bug: hydrateStoreFromCache() read an `events` cache key that nothing ever wrote, so cold-start event hydration never worked.
 
 ## 2026-11-09 — Code-review fixes on the Stud.IP pass
@@ -532,7 +448,37 @@ Findings from a high-effort review of the 9-commit branch; each was reproduced b
 - screens/LoginScreen.js: Claude Opus 5 — The login `/users/me` read goes through `readResource()` like `services/profile.js`. A captive portal or Stud.IP's HTML login page previously threw a TypeError inside `normalizeProfile`, surfaced as UNKNOWN, and cost one of the three attempts before lockout.
 - theme/fonts.js: Claude Opus 5 — The font-failure warning moved into a `useEffect([error])`. `error` stays truthy for the session and `App` re-renders on every store change, so warning from the render body produced one log line and one AsyncStorage write per render — in the degraded path this code exists to make graceful.
 - utils/text.js: Claude Opus 5 — Tag stripping restricted to `</?[a-zA-Z][^>]*>`. `"Übung für Gruppen < 30 und > 10 Teilnehmer"` was losing everything between the comparison signs.
-- package-lock.json: Claude Opus 5 — Resynced after the `@supabase/supabase-js` removal; the lockfile still listed it, which fails `npm ci` on CI and EAS with "package.json and package-lock.json are not in sync".
 - package.json: Claude Opus 5 — version 1.0.0 → 2.0.0, matching app.json, Settings and both legal screens.
-- screens/legal/*: Claude Opus 5 — Footers dated November 2026; they still said September while carrying the Supabase-removal text written in November.
 - __tests__/services/reviewFixes.test.js: Claude Opus 5 — 13 regression tests for the above. Also replaced the `setCache('semesters', [])` shortcut in five Stud.IP suites: it meant "no semester filter in this test" and is no longer honoured, so it now seeds one undatable, non-current semester, which keeps the intent (no filtering, no request).
+
+## 2026-11-16 — CLAUDE.md drift fixes
+- CLAUDE.md: Claude Opus 5.5 — test count updated to 40 suites / 436 tests; removed the stale `languageReady` gate, the onboarding EN/DE language slide, and the expo-updates language-switch note (all gone since the English-only change)
+
+## 2026-11-20 — Relabel as an independent student app
+- ImpressumScreen.js, LegalScreen.js, DatenschutzScreen.js, PrivacyPolicyScreen.js: Claude Opus 5.5 — the app is now described as an independent, unofficial student app; operator is Prashant Sharma as a private individual (non-commercial); removed "student project", "research project", "development team" and "proof of concept" wording. Postal address and email left unchanged pending the owner's details
+- constants/translations/en.js: Claude Opus 5.5 — login, guide and onboarding disclaimers now read "Independent student app · Not an official app of Hochschule Trier"
+- PRIVACY.md: Claude Opus 5.5 — same relabel, operator line, last-reviewed date
+- __tests__/screens/LegalScreens.test.js, OnboardingScreen.test.js: Claude Opus 5.5 — assertions follow the new wording. Suite green: 40 suites / 436 tests
+
+## 2026-12-06 — Pre-migration cleanup of removed-feature footprints
+- constants/storageKeys.js, constants/secureKeys.js, services/auth.js: Claude Opus 5.5 — dropped the leftover legacy storage/secure keys of a removed feature
+- constants/translations/en.js: Claude Opus 5.5 — onboarding Tools blurb no longer names a removed feature
+- services/contentService.js, __tests__/services/{contentService,reminders,…}.test.js, __tests__/screens/LegalScreens.test.js: Claude Opus 5.5 — comments and assertions no longer name removed backends
+- README.md, PRIVACY.md, CLAUDE.md, .gitignore: Claude Opus 5.5 — removed references to removed backends/features; documented how to update bundled campus events and sports times
+- BUILD_PRODUCTION_APK.md, PRODUCTION_AUDIT_FIXES.md: Claude Opus 5.5 — deleted (stale; the build guide also carried an old backend key)
+- AI_TRACKING.md: Claude Opus 5.5 — history entries for removed features scrubbed at the owner's request
+- services/bootstrap.js: Claude Opus 5.5 — audit #14 follow-up: `hydrateStoreFromCache()` now syncs the unread-news badge from the cached feed (it showed 0 until the background sync finished)
+- __tests__/services/auditFixes10and14.test.js: Claude Opus 5.5 — 6 regression tests for audit #10 (partial news fetch keeps unrefreshed course announcements) and #14 (cache-first cold start; background sync failures don't raise the blocking overlay). Suite green: 37 suites / 387 tests
+- services/news.js: Claude Opus 5.5 — Fix 11 ported from ucb-fix14.zip onto the current feed design: one queue, 403/404 skips a source, unsafe ids dropped, AUTH_FAILED/NO_CREDENTIALS stop the fan-out and throw, cache written only on success, unsafe user id rejected before any request; `/studip/news` falls back to `/news` only on 404 (a 401 no longer costs a second failed login)
+- utils/text.js: Claude Opus 5.5 — strips HTML comments, so Stud.IP's `<!--HTML-->` marker no longer shows at the top of announcements
+- store/useStore.js, services/profile.js, services/auth.js: Claude Opus 5.5 — Fix 12 ported: `setProfile` (no isLoggedIn flip mid-bootstrap), validated `normalizeProfile` (avatar dropped), `loadMe`, shared stale rule; session restore stays logged in on every STALE_OK type and validates `/users/me` (a captive portal no longer logs the user out); unused `fetchProfileCourseCount` removed
+- services/bootstrap.js, services/courses.js: Claude Opus 5.5 — Fix 13 + Fix 14 ported onto the whole-calendar `events` cache: run guard cleared only by its own run, no forced `setOffline(false)`, cold start applies the active-course rule to the saved calendar (sorted), duplicate unread sync removed; cancelled dates dropped before the active rule; `lecturerNamesFor` guards unsafe ids
+- __tests__/services/{bootstrap,cancelledEvents,newsFetch,profile}.test.js: Claude Opus 5.5 — from ucb-fix14.zip; cold-start tests moved from per-course `events_<id>` keys to the current `events` key, the legacy-field news test to `/studip/news`. Suite green: 41 suites / 430 tests
+
+## 2026-12-06 — Encrypted Stud.IP cache, news TTL, refresh on resume
+- services/cache.js, constants/secureKeys.js, services/auth.js: Claude Opus 5.5 — Stud.IP cache encrypted at rest (XChaCha20-Poly1305 via @noble/ciphers, key in expo-secure-store as CACHE_KEY, nonces from expo-crypto, key name as AAD); plaintext entries from older builds migrated on read; logout deletes the key
+- package.json, package-lock.json: Claude Opus 5.5 — added @noble/ciphers and expo-crypto; lockfile resynced (it still listed the removed BLE/crypto packages, which would fail `npm ci`)
+- services/news.js, services/bootstrap.js, screens/news/NewsFeedScreen.js: Claude Opus 5.5 — CACHE_TTL.NEWS (1 h) honoured; force only on login/pull-to-refresh
+- services/bootstrap.js, App.js: Claude Opus 5.5 — refreshOnResume(): TTL-respecting bootstrap when returning from background (≥15 min since last sync; after biometric unlock if locked)
+- screens/legal/{PrivacyPolicy,Datenschutz}Screen.js, PRIVACY.md: Claude Opus 5.5 — Stud.IP cache described as encrypted, key deleted on logout
+- jest.setup.js, __tests__/services/{cacheEncryption,newsFetch,bootstrap,auditFixes10and14}.test.js: Claude Opus 5.5 — secure-store/crypto mocks; tests for encryption, news TTL and resume rule. Suite green: 42 suites / 443 tests

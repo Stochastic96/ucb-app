@@ -1,4 +1,4 @@
-// scheduling logic can be asserted without touching the device or Supabase.
+// scheduling logic can be asserted without touching the device.
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
   setNotificationChannelAsync: jest.fn(() => Promise.resolve()),

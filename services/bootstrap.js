@@ -30,6 +30,30 @@ function deriveActiveCourseIds(events) {
   return ids;
 }
 
+// Cancelled dates (Stud.IP 6 `is-cancelled`) never reach the store and never make a
+// course count as active. Then: keep the courses that have a date in the window, and
+// only their dates. With no active course at all, nothing is trimmed.
+function pickActive(allCourses, allEvents) {
+  const held = (allEvents ?? []).filter((e) => !e?.isCancelled);
+  const activeIds = deriveActiveCourseIds(held);
+  if (activeIds.size === 0) return { courses: allCourses, events: held };
+  return {
+    courses: allCourses.filter((c) => activeIds.has(c.id)),
+    events: held.filter((e) => activeIds.has(e.courseId)),
+  };
+}
+
+// Each run clears the guard only if it is still the current one. Clearing it
+// unconditionally let a finishing run wipe the guard of a forced refresh queued behind
+// it, so a third caller started yet another run in parallel.
+function track(promise) {
+  const tracked = promise.finally(() => {
+    if (_inflightBootstrap === tracked) _inflightBootstrap = null;
+  });
+  _inflightBootstrap = tracked;
+  return tracked;
+}
+
 export function bootstrapSessionData(force = false) {
   // If not forcing, return in-flight promise or start new one
   if (_inflightBootstrap && !force) {
@@ -40,19 +64,11 @@ export function bootstrapSessionData(force = false) {
   // If forcing and already in-flight, queue this as the next run (sequential, not parallel)
   if (_inflightBootstrap && force) {
     logger.debug('Bootstrap', 'Queueing forced refresh after current bootstrap');
-    _inflightBootstrap = _inflightBootstrap
-      .catch(() => {}) // ignore any previous error
-      .then(() => _runBootstrap(true))
-      .finally(() => { _inflightBootstrap = null; });
-    return _inflightBootstrap;
+    return track(_inflightBootstrap.catch(() => {}).then(() => _runBootstrap(true)));
   }
 
-  // Start new bootstrap — atomically set the guard
   logger.debug('Bootstrap', `Starting new bootstrap (force=${force})`);
-  _inflightBootstrap = _runBootstrap(force).finally(() => {
-    _inflightBootstrap = null;
-  });
-  return _inflightBootstrap;
+  return track(_runBootstrap(force));
 }
 
 async function _runBootstrap(force) {
@@ -76,17 +92,10 @@ async function _runBootstrap(force) {
     // otherwise one per course. Needed to determine which courses are active.
     const allEvents = (await fetchAllEvents(allCourses, force, { userId })) ?? [];
 
-    // Keep only courses that have events in the current/upcoming semester window
-    const activeCourseIds = deriveActiveCourseIds(allEvents);
-    const courses = activeCourseIds.size > 0
-      ? allCourses.filter((c) => activeCourseIds.has(c.id))
-      : allCourses;
+    // Keep only courses with a (non-cancelled) date in the current/upcoming window,
+    // and only their dates, so the timetable stays clean.
+    const { courses, events } = pickActive(allCourses, allEvents);
     store.setCourses(courses);
-
-    // Trim events to active courses only so the timetable stays clean
-    const events = activeCourseIds.size > 0
-      ? allEvents.filter((e) => activeCourseIds.has(e.courseId))
-      : allEvents;
     store.setEvents(events);
 
     // News is the least-critical slice — a failure here must NOT discard the already-loaded
@@ -94,8 +103,7 @@ async function _runBootstrap(force) {
     // the return value below stays in scope even when the fetch throws.
     let news = [];
     try {
-      news = await fetchNews(userId, courses);
-      await syncUnreadNewsCount(news);
+      news = await fetchNews(userId, courses, force); // also syncs the unread badge
     } catch (newsErr) {
       logger.warn('Bootstrap', 'News fetch failed (non-fatal)', { error: newsErr?.message ?? newsErr });
     }
@@ -111,7 +119,8 @@ async function _runBootstrap(force) {
     const lastUpdated = new Date();
     store.setLastSyncAt(lastUpdated);
     store.setDataReady(true);
-    store.setOffline(false);
+    // No setOffline(false) here: each service owns the flag. A run that succeeded on
+    // saved data (served because the network was down) must keep the offline banner.
 
     // Drain any queued offline operations (notification side-effects).
     // Fire-and-forget — drain failures must not abort bootstrap.
@@ -148,6 +157,25 @@ async function _runBootstrap(force) {
   }
 }
 
+// Coming back from the background re-runs a normal (TTL-respecting) bootstrap, so only
+// what has expired is fetched again. It is skipped when the user is logged out, nothing
+// has loaded yet (the cold-start path owns that), or the last sync is recent.
+export const RESUME_REFRESH_MIN_MS = 15 * 60 * 1000;
+
+export function shouldRefreshOnResume({ isLoggedIn, dataReady, lastSyncAt }, now = Date.now()) {
+  if (!isLoggedIn || !dataReady) return false;
+  const last = toMillis(lastSyncAt);
+  return last === null || now - last >= RESUME_REFRESH_MIN_MS;
+}
+
+export function refreshOnResume() {
+  if (!shouldRefreshOnResume(useStore.getState())) return null;
+  logger.info('Bootstrap', 'Refreshing after resume');
+  return bootstrapSessionData(false).catch((err) => {
+    logger.warn('Bootstrap', 'Resume refresh failed', { type: err?.type ?? 'UNKNOWN' });
+  });
+}
+
 // Hydrates the Zustand store from stale AsyncStorage cache on cold starts.
 // This allows the UI to render cached data instantly before background sync starts.
 export async function hydrateStoreFromCache() {
@@ -155,31 +183,40 @@ export async function hydrateStoreFromCache() {
   try {
     // Same pipeline as a live fetch, just fed from the saved lists: pick the current
     // semester, keep the courses that run in it, and show the lecturer names that are
-    // already saved (cacheOnly — a cold start must not wait on the network).
+    // already saved (cacheOnly — a cold start must not wait on the network). Then the
+    // same active-course rule as a live bootstrap, so a cold start shows the same lists
+    // (and no cancelled dates) as the sync that follows it.
     const semesters = await getStaleCacheData('semesters');
     const courses = await getStaleCacheData('courses');
-    if (courses?.data) {
+    const savedEvents = await getStaleCacheData('events');
+    const eventList = (Array.isArray(savedEvents?.data) ? savedEvents.data : [])
+      .slice()
+      .sort((a, b) => (toMillis(a?.start) ?? Infinity) - (toMillis(b?.start) ?? Infinity));
+    let events = [];
+    if (Array.isArray(courses?.data)) {
       const { current, courses: semCourses } = selectCurrentCourses(courses.data, semesters?.data);
+      const named = await withLecturerNames(semCourses, { cacheOnly: true });
+      const active = pickActive(named, eventList);
+      events = active.events;
       store.setCurrentSemester(current);
-      store.setCourses(await withLecturerNames(semCourses, { cacheOnly: true }));
-    }
-
-    // Load events
-    const events = await getStaleCacheData('events');
-    if (events?.data) {
-      store.setEvents(events.data);
+      store.setCourses(active.courses);
+      store.setEvents(events);
+    } else if (eventList.length > 0) {
+      events = eventList.filter((e) => !e?.isCancelled);
+      store.setEvents(events);
     }
 
     // Load news
     const news = await getStaleCacheData('news');
     if (news?.data) {
       store.setNews(news.data);
+      await syncUnreadNewsCount(news.data);
     }
 
     // Only mark as ready if we actually have some cached data to render
     const hasCache =
       (courses?.data && courses.data.length > 0) ||
-      (events?.data && events.data.length > 0) ||
+      events.length > 0 ||
       (news?.data && news.data.length > 0);
 
     if (hasCache) {

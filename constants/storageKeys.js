@@ -13,10 +13,6 @@ export const STORAGE_KEYS = {
   // First-run onboarding: completion flag + "Getting started" checklist state
   ONBOARDED: 'ucb_onboarded',
   FIRST_STEPS: 'ucb_first_steps',
-  // Campus Radar: self-authored social profile + local block list (no Stud.IP data)
-  CAMPUS_PROFILE: 'ucb_campus_profile',
-  CAMPUS_BLOCKED: 'ucb_campus_blocked',
-  CAMPUS_CONSENT: 'ucb_campus_consent',
   // Device-local diagnostic logs (services/logger.js). Survives clearAllCache but
   // MUST be erasable by "Delete all data" (Art. 17 DSGVO) — hence a real key, not a literal.
   LOGS: 'ucb_logs',

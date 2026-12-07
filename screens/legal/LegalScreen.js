@@ -28,34 +28,33 @@ export default function LegalScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={styles.disclaimerBanner}>
         <Text style={styles.disclaimerText}>
-          This app is an unofficial student project with no affiliation with Hochschule Trier or Umwelt-Campus Birkenfeld.
+          This is an independent student app, not an official app of Hochschule Trier or Umwelt-Campus Birkenfeld.
         </Text>
       </View>
 
       <Section title="App Information">
         <Row label="Name" value="UCB – Campus Companion" />
         <Row label="Version" value="2.0.0" />
-        <Row label="Type" value="Student-led project" />
+        <Row label="Type" value="Independent, unofficial student app" />
         <Row label="Platform" value="iOS / Android (React Native)" />
       </Section>
 
       <Section title="Service Provider / App Operator (§ 5 DDG)">
-        <Row label="Service Provider" value={'Student Development Team "UCB App"'} />
-        <Row label="Represented by" value="Prashant Sharma (Student Project Lead)" />
+        <Row label="Service Provider" value="Prashant Sharma" />
         <Row label="Postal Address" value={"c/o Umwelt-Campus Birkenfeld\nCampusallee 9–11, Geb. 9924\n55768 Birkenfeld, Germany"} />
         <Row label="Email" value="ucb-app-dev@umwelt-campus.de" />
-        <Row label="Legal Form" value="Unofficial student research project (no corporate entity)" />
+        <Row label="Legal Form" value="Private individual, non-commercial" />
       </Section>
 
-      <Section title="About This Project">
+      <Section title="About This App">
         <Text style={styles.body}>
-          This app was developed by students of Hochschule Trier to make campus life easier for international students. It is an unofficial, student-led initiative — without institutional support or liability from Hochschule Trier.{'\n\n'}The app also serves as a proof of concept for a sustainable, privacy-friendly campus app: It contains no analytics, tracking or advertising code of any kind and works offline as far as possible (see Privacy Policy).
+          This app was built by a student at Umwelt-Campus Birkenfeld, on their own initiative, to make campus life easier for international students. It is an independent, unofficial and free student app, not commissioned, supported or backed by Hochschule Trier.{'\n\n'}It contains no analytics, tracking or advertising code of any kind and works offline as far as possible (see Privacy Policy).
         </Text>
       </Section>
 
       <Section title="University / Infrastructure Host">
         <Text style={styles.body}>
-          This app is an independent student project. Hochschule Trier is not the operator of the app, but provides the Stud.IP infrastructure for data access.
+          Hochschule Trier does not operate this app. The app uses the university's Stud.IP interface, where students sign in with their own account.
         </Text>
         <Text style={[styles.body, { marginTop: 8 }]}>Hochschule Trier — Umwelt-Campus Birkenfeld</Text>
         <Text style={styles.body}>Campusallee 9–11</Text>
@@ -75,7 +74,7 @@ export default function LegalScreen() {
 
       <Section title="AI Disclosure">
         <Text style={styles.body}>
-          Parts of this project were created with the assistance of AI development tools (GitHub Copilot, Claude by Anthropic). AI use relates exclusively to the development phase. The app itself contains no AI features at runtime.
+          Parts of this app were created with the assistance of AI development tools (GitHub Copilot, Claude by Anthropic). AI use relates exclusively to the development phase. The app itself contains no AI features at runtime.
         </Text>
       </Section>
 

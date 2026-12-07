@@ -12,7 +12,6 @@ import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from '../../services/i18n';
 import { SECURE_KEYS } from '../../constants/secureKeys';
 import { STORAGE_KEYS } from '../../constants/storageKeys';
-import { resetIdentity } from '../../services/campusIdentity';
 import { clearLogs } from '../../services/logger';
 import { useTheme, useThemedStyles, DARK_MODE_ENABLED } from '../../theme/ThemeProvider';
 import { requestNotificationPermission } from '../../services/reminders';
@@ -106,7 +105,6 @@ export default function SettingsScreen() {
       // Drops the logger's in-memory buffer too — without this the next log write
       // would re-persist ucb_logs straight after the multiRemove above.
       clearLogs();
-      await resetIdentity();
       await logout();
     } catch {
       setSnackbarMsg(t('settings_delete_failed'));

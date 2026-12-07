@@ -21,7 +21,6 @@ const TOOLS = [
   { id: 'courses', labelKey: 'tool_courses', descKey: 'tool_courses_desc', icon: 'albums-outline', screen: 'CoursesList', rootScreen: true },
   { id: 'news', labelKey: 'tool_news', descKey: 'tool_news_desc', icon: 'newspaper-outline', screen: 'NewsFeed', rootScreen: true },
   { id: 'planner', labelKey: 'tool_planner', descKey: 'tool_planner_desc', icon: 'checkmark-circle-outline', screen: 'PlannerList' },
-  { id: 'campus', labelKey: 'tool_campus', descKey: 'tool_campus_desc', icon: 'people-outline', screen: 'CampusRadar' },
   { id: 'waste', labelKey: 'tool_waste', descKey: 'tool_waste_desc', icon: 'trash-outline', screen: 'WasteGuide' },
   { id: 'resources', labelKey: 'tool_resources', descKey: 'tool_resources_desc', icon: 'bicycle-outline', screen: 'CampusResources' },
   { id: 'platforms', labelKey: 'tool_platforms', descKey: 'tool_platforms_desc', icon: 'grid-outline', screen: 'CampusPlatforms' },

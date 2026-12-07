@@ -44,7 +44,7 @@ export default function DatenschutzScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={styles.introBanner}>
         <Text style={styles.introText}>
-          Diese App ist ein studentengeführtes Projekt und steht in keiner offiziellen Verbindung zur Hochschule Trier. Persönliche Daten (Zugangsdaten, Kurse, Termine) werden ausschließlich lokal auf deinem Gerät gespeichert. Campusinhalte (Mensaplan, Events, Ressourcen) sind in der App enthalten und werden ohne Serverabfrage angezeigt. Keine Werbung. Kein personenbezogenes Tracking.
+          Diese App ist eine unabhängige, inoffizielle Studierenden-App und keine offizielle App der Hochschule Trier. Persönliche Daten (Zugangsdaten, Kurse, Termine) werden ausschließlich lokal auf deinem Gerät gespeichert. Campusinhalte (Mensaplan, Events, Ressourcen) sind in der App enthalten und werden ohne Serverabfrage angezeigt. Keine Werbung. Kein personenbezogenes Tracking.
         </Text>
       </View>
 
@@ -58,13 +58,13 @@ export default function DatenschutzScreen() {
         <DataRow
           icon="person-outline"
           title="Profildaten (Name, E-Mail, Benutzername)"
-          detail={'Speicherort: Lokaler Cache auf dem Gerät\nZweck: Anzeige in der App\nAufbewahrung: Bis zu 1 Stunde, dann automatische Erneuerung'}
+          detail={'Speicherort: Lokaler Cache auf dem Gerät, verschlüsselt (Schlüssel im sicheren Systemspeicher, wird bei Abmeldung gelöscht)\nZweck: Anzeige in der App\nAufbewahrung: Bis zu 1 Stunde, dann automatische Erneuerung'}
         />
         <View style={styles.divider} />
         <DataRow
           icon="book-outline"
           title="Kursdaten, Termine & Neuigkeiten"
-          detail={'Speicherort: Lokaler Cache auf dem Gerät\nZweck: Offline-Verfügbarkeit\nAufbewahrung: 1 bis 24 Stunden (je nach Datentyp), bis zur Abmeldung'}
+          detail={'Speicherort: Lokaler Cache auf dem Gerät, verschlüsselt (Schlüssel im sicheren Systemspeicher, wird bei Abmeldung gelöscht)\nZweck: Offline-Verfügbarkeit\nAufbewahrung: 1 bis 24 Stunden (je nach Datentyp), bis zur Abmeldung'}
         />
         <View style={styles.divider} />
         <DataRow
@@ -77,12 +77,6 @@ export default function DatenschutzScreen() {
           icon="checkmark-circle-outline"
           title="Fristen, Prüfungspläne & persönliche Einstellungen"
           detail={'Speicherort: Lokaler App-Speicher (nicht verschlüsselt)\nZweck: Nutzererstellte Daten & Einstellungen\nAufbewahrung: Bis zur Deinstallation oder manuellen Löschung (Einstellungen → Alle Daten löschen)'}
-        />
-        <View style={styles.divider} />
-        <DataRow
-          icon="bluetooth-outline"
-          title="Campus-Radar (Bluetooth-Socializing)"
-          detail={'Speicherort: Selbst erstelltes Profil (Spitzname, Status, Interessen, DE/INT, optional Studiengang/Semester/Sprachen, optional echter Name) lokal auf dem Gerät\nSpitzname: Frei wählbar, kein Klarname — wird nie aus Stud.IP übernommen\nStudiengang/Semester/Sprachen: Freiwillige Selbstangaben (nicht aus Stud.IP übernommen oder geprüft); werden als Teil deiner Präsenzkarte per Bluetooth an Geräte in der Nähe gesendet\nEchter Name: Wird NIE per Rundruf gesendet — nur auf ausdrückliches Antippen („Meinen Namen teilen“) verschlüsselt in einen einzelnen Chat übertragen\nSichtbarkeit: Start im Ghost-Modus (verborgen); Sichtbarkeit jederzeit selbst steuerbar\nÜbertragung: Ausschließlich direkt per Bluetooth an Geräte in der Nähe — kein Server, kein Konto, keine Cloud\nIdentität: Anonymes, auf dem Gerät erzeugtes Ed25519-Schlüsselpaar — nicht mit Stud.IP verknüpft\nSicherheit: Nachrichten signiert; Direktnachrichten Ende-zu-Ende verschlüsselt (Noise-Protokoll); Interessen nur als paarweise verschlüsselte Tokens gesendet (kein Klartext auf dem Funkkanal)\nModeration: Keine zentrale Moderation — Blockieren/Melden wirkt lokal auf deinem Gerät; bei Belästigung an Campus-Sicherheit/Polizei wenden\nNachrichten: Nur während der Sitzung, nicht dauerhaft gespeichert\nStandortberechtigung (Android): Für Bluetooth-Scans technisch vorgeschrieben — die GPS-Position wird nicht ausgelesen, nicht gespeichert und nicht übertragen\nRechtsgrundlage: Art. 6 Abs. 1 lit. a DSGVO (Einwilligung, jederzeit widerrufbar durch Ausschalten)'}
         />
       </Section>
 
@@ -99,7 +93,7 @@ export default function DatenschutzScreen() {
           Verantwortlich im Sinne der Datenschutz-Grundverordnung (DSGVO) für die Datenverarbeitung innerhalb dieser App ist:
         </Text>
         <Text style={[styles.body, { fontFamily: c.fonts.bodyBold, marginTop: 6 }]}>
-          Prashant Sharma (Studentische Projektleitung, UCB App)
+          Prashant Sharma (Entwickler und Betreiber, UCB App)
         </Text>
         <Text style={styles.body}>c/o Umwelt-Campus Birkenfeld</Text>
         <Text style={styles.body}>Campusallee 9–11, Geb. 9924</Text>
@@ -140,7 +134,7 @@ export default function DatenschutzScreen() {
         </Text>
       </Section>
 
-      <Text style={styles.footer}>Stand: November 2026 · UCB App v2.0.0 · Studentenprojekt</Text>
+      <Text style={styles.footer}>Stand: November 2026 · UCB App v2.0.0 · Unabhängige Studierenden-App</Text>
     </ScrollView>
   );
 }

@@ -93,9 +93,8 @@ describe('getGuideContent', () => {
 });
 
 describe('no remote dependency', () => {
-  // The old implementation mirrored Supabase responses into ucb_remote_* keys, which
-  // "Delete all data" (Object.values(STORAGE_KEYS)) never erased. Bundled content must
-  // not write anything to storage at all.
+  // Bundled content must not write anything to storage: keys outside STORAGE_KEYS
+  // would escape "Delete all data" (Object.values(STORAGE_KEYS)).
   it('writes nothing to AsyncStorage', async () => {
     await Promise.all([getCampusEvents(), getSportsSchedule(), getGuideContent('faq')]);
     const keys = await AsyncStorage.getAllKeys();

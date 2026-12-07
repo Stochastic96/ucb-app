@@ -24,7 +24,6 @@ Other privacy properties:
 - **Waste Guide** — offline "which bin does it go in?" lookup for Landkreis Birkenfeld: a fast, bilingual **text search** over a curated list of ~122 items (matches English *and* German regardless of app language), plus browsable bin destinations
 - **Tools** — deadline planner, exam tracker, semester calendar, campus resources, collaboration platforms
 - **Map** — searchable campus building directory; links out to the device's native maps app
-- **Campus Radar** — opt-in, serverless Bluetooth-mesh presence + chat for meeting nearby students (no server, no accounts, nothing linked to Stud.IP; ghost mode on by default)
 - **Fact of the Day** — daily sustainability trivia (3 reveals per calendar day)
 - **Biometric Lock** — optional fingerprint/face unlock on app resume
 - **Light / Dark / System theme** — switchable in Settings. The UI is English only; the Impressum and Datenschutzerklärung are in German, as German law requires
@@ -57,7 +56,7 @@ Other privacy properties:
    npm run ios      # Native iOS (requires the Dev Client)
    ```
 
-> Some features use native modules that are **not** bundled in Expo Go (WebView for Mensa, Bluetooth for Campus Radar). These degrade gracefully in Expo Go and require an EAS **development** build to test fully.
+> The Mensa screen uses a WebView, which is **not** bundled in Expo Go. It falls back to "Open in Browser" there; test it fully in an EAS **development** build.
 
 ## Testing
 
@@ -85,7 +84,7 @@ eas build --platform android --profile production   # APK, autoIncrement
 
 ## Development
 
-For complete architecture, patterns, and pitfalls, see **[CLAUDE.md](CLAUDE.md)** — it covers auth/session flow, the single Zustand store, navigation structure, the Stud.IP/caching data layer (including the JSON:API pagination and field-name rules), theming/motion/i18n, Campus Radar internals, and common hazards.
+For complete architecture, patterns, and pitfalls, see **[CLAUDE.md](CLAUDE.md)** — it covers auth/session flow, the single Zustand store, navigation structure, the Stud.IP/caching data layer (including the JSON:API pagination and field-name rules), theming/motion/i18n, and common hazards.
 
 **Key conventions**:
 - Single Zustand store (`store/useStore.js`); one in-flight bootstrap via `_inflightBootstrap`.
@@ -103,12 +102,11 @@ components/     # Reusable UI (cards, rows, modals, loaders, sidebar, …)
 constants/      # Colors/tokens, config, storage & secure key constants, English strings
 data/           # Bundled JSON fallbacks (buildings, guide content, events, waste lists, …)
 navigation/     # Navigation stacks (RootNavigator, MainTabs, ToolsStack, …)
-screens/        # Feature screens (home, timetable, events, courses, guide, waste, campus, …)
-services/       # Stud.IP/Supabase clients, auth, caching, notifications, offline queue, …
-store/          # Zustand store (auth, data, UI, session, settings, campus radar)
+screens/        # Feature screens (home, timetable, events, courses, guide, waste, …)
+services/       # Stud.IP client, bundled-content reader, auth, caching, notifications, offline queue, …
+store/          # Zustand store (auth, data, UI, session, settings)
 theme/          # ThemeProvider, MotionProvider, bundled fonts
 utils/          # Helpers (date, concurrency, building/campus content)
-_archive/       # Shelved code, not wired into any navigator (admin panel, removed waste scanner)
 ```
 
 ## AI Usage Tracking
@@ -121,7 +119,7 @@ AI contributions are logged in [AI_TRACKING.md](AI_TRACKING.md) per the project 
 
 ## License & Compliance
 
-- **DSGVO/GDPR**: no personal-data collection, no analytics; user data is device-local; Supabase content tables are anon read-only via RLS. Legal notices are readable in-app before login.
+- **DSGVO/GDPR**: no personal-data collection, no analytics; user data is device-local; campus content ships inside the app. Legal notices are readable in-app before login.
 - **MIT** (placeholder — update as needed).
 
 ## Contributing

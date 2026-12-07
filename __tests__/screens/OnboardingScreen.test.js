@@ -28,7 +28,7 @@ describe('OnboardingScreen (first run)', () => {
   it('renders the welcome slide with the unofficial disclaimer', () => {
     const { getByText, queryByText } = renderScreen();
     expect(getByText('UCB Navigator')).toBeTruthy();
-    expect(getByText(/Unofficial student project/)).toBeTruthy();
+    expect(getByText(/Independent student app/)).toBeTruthy();
     // The app is English-only — the EN/DE chooser must be gone from slide 1.
     expect(queryByText('Deutsch')).toBeNull();
   });

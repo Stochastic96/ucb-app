@@ -3,15 +3,13 @@ import * as logger from './logger';
 // Admin-managed campus content (Mensa menu, campus events, sports schedule, campus
 // resources, semester calendar, guide content).
 //
-// Supabase was removed on 2026-11-09. Every dataset below now ships inside the app
-// bundle as JSON under data/, so a read involves no network call, no API key, no
-// remote cache and no third-party processor — which is also what the legal screens
-// promise. The reads stay async and keep returning `{ data }` so screens and tests
-// did not have to change when the backend went away.
+// Every dataset below ships inside the app bundle as JSON under data/, so a read
+// involves no network call, no API key, no remote cache and no third-party
+// processor — which is also what the legal screens promise. The reads are async
+// and return `{ data }`.
 //
 // To change this content you edit the JSON in data/ and ship a new build (or an OTA
-// update). There are deliberately no write functions any more: the admin panel was
-// archived, and an app that cannot write has no table to protect with RLS.
+// update). There are deliberately no write functions.
 
 // ── ISO week helper ─────────────────────────────────────────────
 export function getISOWeekString(date = new Date()) {

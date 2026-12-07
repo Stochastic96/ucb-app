@@ -18,19 +18,17 @@ describe('Legal Screens & Data Deletion Compliance', () => {
       expect(getByText('Usage Statistics / Tracking')).toBeTruthy();
       expect(getByText(/There are none. The app contains no analytics, tracking or advertising code of any kind./)).toBeTruthy();
       expect(queryByText('Anonymous Usage Statistics')).toBeNull();
-      expect(queryByText('Supabase — Anonymous Usage Statistics')).toBeNull();
     });
 
-    it('contains Campus Radar (Bluetooth Socializing) disclosure', () => {
-      const { getByText } = renderWithTheme(<PrivacyPolicyScreen />);
-      expect(getByText('Campus Radar (Bluetooth Socializing)')).toBeTruthy();
-      expect(getByText(/Exclusively direct via Bluetooth to nearby devices — no server, no account, no cloud/)).toBeTruthy();
+    it('discloses no Bluetooth processing', () => {
+      expect(renderWithTheme(<PrivacyPolicyScreen />).queryByText(/Bluetooth/)).toBeNull();
+      expect(renderWithTheme(<DatenschutzScreen />).queryByText(/Bluetooth/)).toBeNull();
     });
 
     it('contains Data Controller section with accountable representative under Art. 13(1)(a) GDPR', () => {
       const { getByText, getAllByText } = renderWithTheme(<PrivacyPolicyScreen />);
       expect(getByText('Data Controller (Art. 13(1)(a) GDPR)')).toBeTruthy();
-      expect(getByText(/Prashant Sharma \(Student Project Lead, UCB App\)/)).toBeTruthy();
+      expect(getByText(/Prashant Sharma \(Developer and Operator, UCB App\)/)).toBeTruthy();
       expect(getAllByText(/ucb-app-dev@umwelt-campus.de/).length).toBeGreaterThanOrEqual(1);
     });
   });
@@ -42,15 +40,10 @@ describe('Legal Screens & Data Deletion Compliance', () => {
       expect(getByText(/Es gibt keine. Die App enthält keinerlei Analyse-, Tracking- oder Werbe-Code./)).toBeTruthy();
     });
 
-    it('contains Campus-Radar disclosure', () => {
-      const { getByText } = renderWithTheme(<DatenschutzScreen />);
-      expect(getByText('Campus-Radar (Bluetooth-Socializing)')).toBeTruthy();
-    });
-
     it('contains Verantwortlicher section with accountable representative under Art. 13 Abs. 1 lit. a DSGVO', () => {
       const { getByText, getAllByText } = renderWithTheme(<DatenschutzScreen />);
       expect(getByText('Verantwortlicher (Art. 13 Abs. 1 lit. a DSGVO)')).toBeTruthy();
-      expect(getByText(/Prashant Sharma \(Studentische Projektleitung, UCB App\)/)).toBeTruthy();
+      expect(getByText(/Prashant Sharma \(Entwickler und Betreiber, UCB App\)/)).toBeTruthy();
       expect(getAllByText(/ucb-app-dev@umwelt-campus.de/).length).toBeGreaterThanOrEqual(1);
     });
   });
@@ -59,8 +52,8 @@ describe('Legal Screens & Data Deletion Compliance', () => {
     it('satisfies § 5 DDG with provider name, representative name, postal address, and contact email', () => {
       const { getByText } = renderWithTheme(<ImpressumScreen />);
       expect(getByText('Diensteanbieter / App-Betreiber (§ 5 DDG)')).toBeTruthy();
-      expect(getByText('Studentisches Entwicklerteam „UCB App“')).toBeTruthy();
-      expect(getByText('Prashant Sharma (Studentische Projektleitung)')).toBeTruthy();
+      expect(getByText('Prashant Sharma')).toBeTruthy();
+      expect(getByText('Privatperson, nicht-kommerziell')).toBeTruthy();
       expect(getByText('ucb-app-dev@umwelt-campus.de')).toBeTruthy();
     });
   });
@@ -69,7 +62,8 @@ describe('Legal Screens & Data Deletion Compliance', () => {
     it('satisfies § 5 DDG with service provider, representative name, postal address, and contact email', () => {
       const { getByText, queryByText } = renderWithTheme(<LegalScreen />);
       expect(getByText('Service Provider / App Operator (§ 5 DDG)')).toBeTruthy();
-      expect(getByText('Prashant Sharma (Student Project Lead)')).toBeTruthy();
+      expect(getByText('Prashant Sharma')).toBeTruthy();
+      expect(getByText('Private individual, non-commercial')).toBeTruthy();
       expect(getByText('ucb-app-dev@umwelt-campus.de')).toBeTruthy();
       expect(getByText(/It contains no analytics, tracking or advertising code of any kind/)).toBeTruthy();
       expect(queryByText(/Anonymous usage statistics are collected/)).toBeNull();

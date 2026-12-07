@@ -260,6 +260,7 @@ export async function fetchCourseLecturers(courseId) {
 }
 
 async function lecturerNamesFor(courseId, cacheOnly) {
+  if (!isStudipId(courseId)) return []; // never build a cache key from an unsafe id
   if (cacheOnly) {
     const saved = await getStaleCacheData(`lecturers_${courseId}`);
     return Array.isArray(saved?.data) ? saved.data : [];

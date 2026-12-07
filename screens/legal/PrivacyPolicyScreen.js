@@ -44,7 +44,7 @@ export default function PrivacyPolicyScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={styles.introBanner}>
         <Text style={styles.introText}>
-          This app is a student-led project with no official affiliation with Hochschule Trier. Personal data (credentials, courses, timetable) is stored exclusively on your device. Campus content (mensa menu, events, resources) ships inside the app and is shown without contacting a server. No advertising. No personal tracking.
+          This is an independent, unofficial student app, not an official app of Hochschule Trier. Personal data (credentials, courses, timetable) is stored exclusively on your device. Campus content (mensa menu, events, resources) ships inside the app and is shown without contacting a server. No advertising. No personal tracking.
         </Text>
       </View>
 
@@ -58,13 +58,13 @@ export default function PrivacyPolicyScreen() {
         <DataRow
           icon="person-outline"
           title="Profile Data (name, email, username)"
-          detail={'Storage: Local cache on your device\nPurpose: Display within the app\nRetention: Up to 1 hour, then automatically renewed'}
+          detail={'Storage: Local cache on your device, encrypted (key kept in secure system storage, deleted on logout)\nPurpose: Display within the app\nRetention: Up to 1 hour, then automatically renewed'}
         />
         <View style={styles.divider} />
         <DataRow
           icon="book-outline"
           title="Course Data, Timetable & News"
-          detail={'Storage: Local cache on your device\nPurpose: Offline availability\nRetention: 1–24 hours (depending on data type), until logout'}
+          detail={'Storage: Local cache on your device, encrypted (key kept in secure system storage, deleted on logout)\nPurpose: Offline availability\nRetention: 1–24 hours (depending on data type), until logout'}
         />
         <View style={styles.divider} />
         <DataRow
@@ -77,12 +77,6 @@ export default function PrivacyPolicyScreen() {
           icon="checkmark-circle-outline"
           title="Deadlines, Exam Plans & Personal Settings"
           detail={'Storage: Local app storage (not encrypted)\nPurpose: User-created data & settings\nRetention: Until app uninstall or manual deletion (Settings → Delete All Data)'}
-        />
-        <View style={styles.divider} />
-        <DataRow
-          icon="bluetooth-outline"
-          title="Campus Radar (Bluetooth Socializing)"
-          detail={'Storage: Self-created profile (nickname, status, interests, DE/INT, optional degree program/semester/languages, optional real name) locally on your device\nNickname: Freely selectable, no real name — never imported from Stud.IP\nDegree Program/Semester/Languages: Voluntary self-disclosures (not imported or verified from Stud.IP); broadcast as part of your presence card via Bluetooth to nearby devices\nReal Name: NEVER broadcast — only sent encrypted to an individual chat upon explicit tap ("Share my name")\nVisibility: Starts in Ghost mode (hidden); visibility controllable by you at any time\nTransmission: Exclusively direct via Bluetooth to nearby devices — no server, no account, no cloud\nIdentity: Anonymous, device-generated Ed25519 keypair — not linked to Stud.IP\nSecurity: Messages signed; direct messages end-to-end encrypted (Noise protocol); interests sent only as pairwise encrypted tokens (no plaintext over the radio channel)\nModeration: No central moderation — block/report operates locally on your device; for harassment contact campus security/police\nMessages: Session only, not stored permanently\nLocation Permission (Android): Technically required for Bluetooth scans — GPS position is not read, stored, or transmitted\nLegal basis: Art. 6(1)(a) GDPR (consent, revocable at any time by toggling off)'}
         />
         <View style={styles.divider} />
         <DataRow
@@ -111,7 +105,7 @@ export default function PrivacyPolicyScreen() {
           The controller responsible for data processing within this app is:
         </Text>
         <Text style={[styles.body, { fontFamily: c.fonts.bodyBold, marginTop: 6 }]}>
-          Prashant Sharma (Student Project Lead, UCB App)
+          Prashant Sharma (Developer and Operator, UCB App)
         </Text>
         <Text style={styles.body}>c/o Umwelt-Campus Birkenfeld</Text>
         <Text style={styles.body}>Campusallee 9–11, Geb. 9924</Text>
@@ -152,7 +146,7 @@ export default function PrivacyPolicyScreen() {
         </Text>
       </Section>
 
-      <Text style={styles.footer}>As of November 2026 · UCB App v2.0.0 · Student Project</Text>
+      <Text style={styles.footer}>As of November 2026 · UCB App v2.0.0 · Independent Student App</Text>
     </ScrollView>
   );
 }
