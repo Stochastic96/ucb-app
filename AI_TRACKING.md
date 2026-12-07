@@ -482,3 +482,8 @@ Findings from a high-effort review of the 9-commit branch; each was reproduced b
 - services/bootstrap.js, App.js: Claude Opus 5.5 — refreshOnResume(): TTL-respecting bootstrap when returning from background (≥15 min since last sync; after biometric unlock if locked)
 - screens/legal/{PrivacyPolicy,Datenschutz}Screen.js, PRIVACY.md: Claude Opus 5.5 — Stud.IP cache described as encrypted, key deleted on logout
 - jest.setup.js, __tests__/services/{cacheEncryption,newsFetch,bootstrap,auditFixes10and14}.test.js: Claude Opus 5.5 — secure-store/crypto mocks; tests for encryption, news TTL and resume rule. Suite green: 42 suites / 443 tests
+
+## 2026-12-07 — Cold-start timetable fix, local iOS build with a free Apple ID
+- services/events.js: Claude Opus 5.5 — the per-course fallback of `fetchAllEvents` now also saves the merged list under the `events` key, the only key `hydrateStoreFromCache` reads (found while comparing the Fix 10/14 zips with main); test in `__tests__/services/events.test.js`
+- plugins/withLocalIosBuild.js + app.json: Claude Opus 5.5 — config plugin (first in `plugins`) that strips the unused `aps-environment` push entitlement added by `expo-notifications` (a personal team cannot sign it) and raises pods below iOS 15.1 in the Podfile `post_install` (Xcode 27 refuses them)
+- README.md, CLAUDE.md: Claude Opus 5.5 — "How it works" summary, real TTLs, `--legacy-peer-deps`, production = AAB, Xcode build steps for a free Apple ID

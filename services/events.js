@@ -199,8 +199,12 @@ export async function fetchAllEvents(courses, forceRefresh = false, { userId = n
     });
   }
 
-  return results
+  const merged = results
     .filter((r) => r.status === 'fulfilled')
     .flatMap((r) => r.value)
     .sort((a, b) => (toMillis(a.start) ?? Infinity) - (toMillis(b.start) ?? Infinity));
+  // hydrateStoreFromCache reads only this key, so the per-course path saves it too —
+  // otherwise a cold start on an install without /users/{id}/events shows no timetable.
+  try { await setCache(USER_EVENTS_CACHE_KEY, merged); } catch {}
+  return merged;
 }

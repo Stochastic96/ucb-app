@@ -236,6 +236,12 @@ describe('fetchAllEvents: ids and cache', () => {
     expect(useStore.getState().events).toEqual([]);
   });
 
+  it('saves the per-course result under the events key the cold start reads', async () => {
+    jest.spyOn(api, 'getApiClient').mockResolvedValue(pagedClient({ [COURSE_A.id]: 2, [COURSE_B.id]: 1 }));
+    const events = await fetchAllEvents([COURSE_A, COURSE_B], true);
+    expect((await getStaleCacheData('events')).data).toEqual(events);
+  });
+
   it('returns [] for no courses without creating a client', async () => {
     const spy = jest.spyOn(api, 'getApiClient');
     expect(await fetchAllEvents([], true)).toEqual([]);

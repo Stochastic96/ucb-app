@@ -46,6 +46,7 @@
       ]
     },
     "plugins": [
+      "./plugins/withLocalIosBuild",
       "expo-secure-store",
       "expo-notifications",
       "@react-native-community/datetimepicker",
