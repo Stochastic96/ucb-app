@@ -13,11 +13,12 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import useStore from '../store/useStore';
-import { createApiClient, classifyError, setCachedCredentials } from '../services/api';
+import { createApiClient, classifyError, readResource, setCachedCredentials } from '../services/api';
 import { saveCredentials } from '../services/auth';
 import { normalizeProfile } from '../services/profile';
 import { bootstrapSessionData } from '../services/bootstrap';
 import { clearAllCache } from '../services/cache';
+import * as logger from '../services/logger';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from '../services/i18n';
 import { useTheme, useThemedStyles } from '../theme/ThemeProvider';
@@ -110,6 +111,12 @@ export default function LoginScreen() {
       }
 
       const type = error?.type ?? classifyError(error).type;
+      logger.warn('Login', 'Login failed', {
+        type,
+        status: error?.response?.status ?? null,
+        code: error?.code ?? null,
+        name: error?.name ?? null,
+      });
 
       // Increment fail counter on auth failures and impose lockout after MAX_ATTEMPTS
       if (type === 'AUTH_FAILED') {

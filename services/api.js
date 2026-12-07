@@ -80,6 +80,8 @@ async function requestJson(path, { username, password, method = 'GET' }) {
           Authorization: createBasicAuthHeader(username, password),
         },
         signal: controller.signal,
+        // Basic Auth only: a Studip_Session cookie kept by the OS must not ride along.
+        credentials: 'omit',
       });
       logger.debug('API', `Response ${response.status} for ${path}`);
 

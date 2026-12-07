@@ -2,6 +2,14 @@
 
 Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of the codebase. Add a new entry each time an AI helps with a feature or file.
 
+## 2026-12-08 — Login always failed: missing import
+- screens/LoginScreen.js: Claude Opus 5.5 — `readResource` was called but never imported (since d0985e2), so every login threw a ReferenceError after Stud.IP accepted the password and showed "Something went wrong". Added the import, and a `Login failed` warn log (error type/status only, no credentials).
+- services/api.js: Claude Opus 5.5 — `fetch` sends `credentials: 'omit'`; the API is Basic Auth only and the OS must not replay the `Studip_Session` cookie.
+- __tests__/screens/LoginScreen.test.js: Claude Opus 5.5 — new; a successful login and a 401.
+
+## 2026-12-07 — iOS black screen: generate the SceneDelegate
+- plugins/withLocalIosBuild.js: Claude Opus 5.5 — the iOS 27 SDK requires the UIScene life cycle; `SceneDelegate.swift` only lived in the gitignored `ios/` folder, so `prebuild --clean` deleted it and the Release build opened to a black screen. The plugin now writes the file, adds it to the Xcode project and drops AppDelegate's own window.
+
 ## 2026-07-28 — Removed camera Waste Scanner; Waste Guide is now text-search-only
 - **Owner decision**: the Waste Guide drops the camera/AI/barcode scanner and stays a fast, offline **text search** over the curated bundled lists. Motivation: the barcode mode's Open Food Facts lookup was the app's only third-party network call (undisclosed in the legal screens), and the camera stack added heavy native modules + a `CAMERA` permission.
 - services/waste.js: Claude Opus 4.8 — stripped all scanner code (`getBinForAIClass`, `getBinForBarcodeMaterial`, `fetchProductFromOpenFoodFacts`, `resolveBinFromProduct`, `productLikelyHasPfand`, `loadWasteRules`, `matchToken` + OFF helpers). **Strengthened the search**: `normalizeWasteToken` now folds punctuation/hyphens into word breaks; `searchWasteItems` is multi-token with AND semantics + whole-phrase bonus (word-order/typo tolerant, precise) over each item's authoritative EN+DE term list.
