@@ -7,13 +7,13 @@ import { STORAGE_KEYS } from '../../constants/storageKeys';
 import useStore from '../../store/useStore';
 import OnboardingScreen from '../../screens/onboarding/OnboardingScreen';
 
-const navigation = { navigate: jest.fn() };
+const navigation = { navigate: jest.fn(), goBack: jest.fn() };
 
-const renderScreen = () =>
+const renderScreen = (route) =>
   render(
     <PaperProvider>
       <ThemeProvider>
-        <OnboardingScreen navigation={navigation} />
+        <OnboardingScreen navigation={navigation} route={route} />
       </ThemeProvider>
     </PaperProvider>
   );
@@ -56,5 +56,17 @@ describe('OnboardingScreen (first run)', () => {
     const { getByText } = renderScreen();
     fireEvent.press(getByText('Read the full privacy statement'));
     expect(navigation.navigate).toHaveBeenCalledWith('Datenschutz');
+  });
+
+  it('replay from Settings closes with goBack and leaves the first-run flag alone', async () => {
+    useStore.setState({ onboarded: true });
+    const { getByText, queryByText } = renderScreen({ params: { replay: true } });
+    expect(queryByText('Skip')).toBeNull();
+    expect(getByText('UCB Navigator')).toBeTruthy();
+
+    await act(async () => fireEvent.press(getByText('Close')));
+
+    expect(navigation.goBack).toHaveBeenCalled();
+    expect(await AsyncStorage.getItem(STORAGE_KEYS.ONBOARDED)).toBeNull();
   });
 });

@@ -2,6 +2,9 @@
 
 Document which AI (Copilot, Claude, Codex, etc.) contributed to which part of the codebase. Add a new entry each time an AI helps with a feature or file.
 
+## 2026-12-08 — Replay the welcome tour from Settings
+- screens/onboarding/OnboardingScreen.js, navigation/RootNavigator.js, screens/profile/SettingsScreen.js: Claude Opus 5.5 — Settings → About → "Show welcome tour" opens the first-run slides while logged in (route `WelcomeTour`); replay mode closes with goBack and leaves `ONBOARDED` untouched. Test added.
+
 ## 2026-12-08 — Login always failed: missing import
 - screens/LoginScreen.js: Claude Opus 5.5 — `readResource` was called but never imported (since d0985e2), so every login threw a ReferenceError after Stud.IP accepted the password and showed "Something went wrong". Added the import, and a `Login failed` warn log (error type/status only, no credentials).
 - services/api.js: Claude Opus 5.5 — `fetch` sends `credentials: 'omit'`; the API is Basic Auth only and the OS must not replay the `Studip_Session` cookie.

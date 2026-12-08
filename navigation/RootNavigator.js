@@ -105,6 +105,8 @@ export default function RootNavigator() {
             component={EventsStack}
             options={{ headerShown: false }}
           />
+          {/* Settings → "Show welcome tour": the first-run slides again, without logging out. */}
+          <Stack.Screen name="WelcomeTour" component={OnboardingScreen} />
           <Stack.Screen
             name="FactOfTheDay"
             component={FactScreen}

@@ -23,7 +23,9 @@ import useStore from '../../store/useStore';
 // the only thing persisted is the local "seen it" flag.
 const SLIDES = ['welcome', 'inside', 'trust', 'ready'];
 
-export default function OnboardingScreen({ navigation }) {
+export default function OnboardingScreen({ navigation, route }) {
+  // Replay from Settings while logged in: same slides, but the flow ends by going back.
+  const replay = route?.params?.replay === true;
   const t = useTranslation();
   const c = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -36,6 +38,10 @@ export default function OnboardingScreen({ navigation }) {
   const isLast = index === SLIDES.length - 1;
 
   const finish = async () => {
+    if (replay) {
+      navigation.goBack();
+      return;
+    }
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.ONBOARDED, String(Date.now()));
     } catch {}
@@ -125,7 +131,7 @@ export default function OnboardingScreen({ navigation }) {
         <View style={styles.flex} />
         {!isLast && (
           <TouchableOpacity onPress={finish} hitSlop={10}>
-            <Text style={styles.skip}>{t('onb_skip')}</Text>
+            <Text style={styles.skip}>{replay ? t('onb_replay_close') : t('onb_skip')}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -149,8 +155,14 @@ export default function OnboardingScreen({ navigation }) {
           ))}
         </View>
         <TouchableOpacity style={styles.nextBtn} onPress={next} activeOpacity={0.85}>
-          <Text style={styles.nextText}>{isLast ? t('onb_cta_login') : t('onb_continue')}</Text>
-          <Ionicons name={isLast ? 'log-in-outline' : 'arrow-forward'} size={18} color={c.onPrimary} />
+          <Text style={styles.nextText}>
+            {isLast ? (replay ? t('onb_replay_done') : t('onb_cta_login')) : t('onb_continue')}
+          </Text>
+          <Ionicons
+            name={isLast ? (replay ? 'checkmark' : 'log-in-outline') : 'arrow-forward'}
+            size={18}
+            color={c.onPrimary}
+          />
         </TouchableOpacity>
       </View>
     </View>

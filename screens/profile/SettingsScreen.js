@@ -250,6 +250,14 @@ export default function SettingsScreen() {
       {/* About Section */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{t('settings_section_about')}</Text>
+        <TouchableOpacity
+          style={styles.linkRow}
+          onPress={() => navigation.navigate('WelcomeTour', { replay: true })}
+        >
+          <Ionicons name="play-circle-outline" size={18} color={c.textMuted} />
+          <Text style={styles.settingLabel}>{t('settings_welcome_tour')}</Text>
+          <Ionicons name="chevron-forward" size={16} color={c.textMuted} style={{ marginLeft: 'auto' }} />
+        </TouchableOpacity>
         <View style={styles.settingRow}>
           <Text style={styles.settingLabel}>{t('settings_app_version')}</Text>
           <Text style={styles.settingValue}>2.0.0</Text>
